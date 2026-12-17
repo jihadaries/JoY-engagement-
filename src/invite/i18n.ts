@@ -1,0 +1,178 @@
+import type { Lang, PublicEventConfig } from "../shared/types";
+
+// Copy from the developer brief (prototype baseline). Strings marked NEW were not in the brief
+// and need the couple's review before launch.
+export const copy = {
+  ar: {
+    pageTitle: "حين التقى الجهادُ باليُسر | J & Y",
+    switchLang: "EN",
+    switchLangLabel: "Switch to English",
+    invitation: "دعوة خاصة إلى",
+    coverSub: "لنا حكاية نودّ أن نشارككم إياها",
+    open: "افتح الدعوة",
+    bismillah: "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
+    title: "حين التقى الجهادُ باليُسر",
+    intro: "لعلّ في أسمائنا شيئًا من حكاياتنا التي لم تُروَ بعد...",
+    jihad: "جهاد",
+    jihadStory: "كانت جهاد تمضي في طريقها، تستعين بالله في كل خطوة، وترجو رفيقًا يهون معه المسير.",
+    yasser: "ياسر",
+    yasserStory: "وكان ياسر يمضي في طريقه، يستعين بالله في كل خطوة، ويرجو قلبًا يأنس به، وروحًا يجد في قربها السكينة.",
+    crossing: "حتى التقى الطريقان...",
+    meeting: "فوجدت جهاد في ياسر يُسرًا، ووجد ياسر في جهاد سَكَنًا.",
+    today: "واليوم، نحتفل بخطوةٍ جديدةٍ في حكايتنا، بقلوبٍ ممتنّة وآمالٍ جميلة، سائلين الله أن يبارك لنا فيما هو آتٍ.",
+    celebration: "فرحة خطوبتنا",
+    invite: "وبكل الحب، يسعدنا أن تشاركونا فرحة خطوبتنا.",
+    friday: "الجمعة",
+    month: "يناير ٢٠٢٧",
+    provisional: "(موعد مبدئي)",
+    venueTbc: "المكان سيُعلن لاحقًا",
+    map: "عرض الموقع على الخريطة", // NEW
+    replyBy: "نرجو الرد قبل {date}", // NEW
+    rsvpCta: "أخبرونا إن كنتم ستشاركوننا",
+    rsvpLabel: "ننتظركم",
+    rsvpTitle: "هل ستشاركوننا فرحتنا؟",
+    attendanceLegend: "الحضور",
+    yes: "يسعدنا الحضور",
+    no: "لن نتمكن من الحضور",
+    surprise: "لدينا مفاجأة لكم!",
+    surpriseIntro: "بنحضّر لكم مفاجأة صغيرة يوم الاحتفال، ومحتاجين مساعدتكم عشان نخليها مميزة لكل واحد فيكم.",
+    surprisePrompt: "شاركنا إجاباتك وإجابات كل اللي هييجوا معاك.",
+    add: "إضافة شخص آخر",
+    secret: "كل إجابة هتكون جزء من المفاجأة، بس مش هنقول أكتر من كده دلوقتي!",
+    submit: "تأكيد الرد",
+    submitting: "جارٍ الإرسال…", // NEW
+    thankYou: "شكرًا من قلوبنا!",
+    edit: "تعديل الرد",
+    tagline: "معه يهونُ الجهاد، ومعها يكتملُ اليُسر.",
+    names: "جهاد وياسر",
+    person: "بياناتك",
+    guest: "شخص آخر",
+    guestName: "الاسم",
+    qY: "كلمة واحدة تخطر ببالك لما تفكر في ياسر؟",
+    qJ: "كلمة واحدة تخطر ببالك لما تفكر في جهاد؟",
+    optional: "كلمة واحدة (اختياري)",
+    namePlaceholder: "الاسم",
+    remove: "إزالة",
+    confirmedYes: "متحمّسين نشوفكم ونشارككم فرحتنا!",
+    confirmedNo: "هنفتقد وجودكم، وشكرًا لمشاركتنا الفرحة من بعيد.",
+    count: "عدد المشاركين: {n}",
+    selfAttending: "سأحضر بنفسي", // NEW
+    selfNotAttending: "لن نحسبك ضمن الحضور. أضف من سيحضر.", // NEW
+    errName: "من فضلك اكتب الاسم.", // NEW
+    errLong: "النص أطول من المسموح.", // NEW
+    errChoose: "من فضلك اختر إن كنت ستحضر.", // NEW
+    errNobody: "أضف شخصًا واحدًا على الأقل سيحضر، أو اختر «لن نتمكن من الحضور».", // NEW
+    errNetwork: "تعذّر إرسال الرد. تأكد من الاتصال وحاول مرة أخرى؛ لم يضِع شيء مما كتبته.", // NEW
+    errConflict: "تم تحديث ردك من جهاز آخر. عرضنا لك أحدث نسخة؛ راجعها ثم أكّد الرد.", // NEW
+    errBusy: "محاولات كثيرة في وقت قصير. انتظر دقيقة ثم حاول مرة أخرى.", // NEW
+    invalidTitle: "عذرًا، هذا الرابط غير صالح", // NEW
+    invalidBody: "تأكد من فتح الرابط كاملًا كما وصلك. وإذا استمرت المشكلة، تواصل مع من أرسل إليك الدعوة.", // NEW
+    loadError: "تعذّر تحميل الدعوة. تأكد من الاتصال ثم أعد تحميل الصفحة.", // NEW
+    retry: "إعادة المحاولة", // NEW
+  },
+  en: {
+    pageTitle: "When Struggle Met Ease | J & Y",
+    switchLang: "عربي",
+    switchLangLabel: "التبديل إلى العربية",
+    invitation: "A personal invitation for",
+    coverSub: "We have a story we would love to share with you",
+    open: "Open your invitation",
+    bismillah: "In the name of Allah, the Most Gracious, the Most Merciful.",
+    title: "When Struggle Met Ease",
+    intro: "Perhaps the names we carry hold a little of the stories we are yet to live...",
+    jihad: "Jihad",
+    jihadStory: "Jihad was walking her own path, trusting Allah with every step, hoping for a companion with whom the journey would feel lighter.",
+    yasser: "Yasser",
+    yasserStory: "Yasser was walking his own path, trusting Allah with every step, hoping to find a kindred heart and a soul whose presence would bring him peace.",
+    crossing: "Until their paths crossed...",
+    meeting: "In Yasser, Jihad found ease. In Jihad, Yasser found sanctuary.",
+    today: "Today, we celebrate a new step in our story, with grateful hearts and beautiful hopes, praying that Allah blesses what lies ahead.",
+    celebration: "Our engagement",
+    invite: "With love and joy, we invite you to share in the celebration of our engagement.",
+    friday: "Friday",
+    month: "January 2027",
+    provisional: "(provisional)",
+    venueTbc: "Venue to be confirmed",
+    map: "Open in Maps",
+    replyBy: "Kindly reply by {date}",
+    rsvpCta: "Let us know if you can join us",
+    rsvpLabel: "We look forward to seeing you",
+    rsvpTitle: "Will you celebrate with us?",
+    attendanceLegend: "Attendance",
+    yes: "Joyfully attending",
+    no: "Unable to attend",
+    surprise: "We have a surprise for you!",
+    surpriseIntro: "We're preparing a little surprise for the celebration, and we need your help to make it special for everyone.",
+    surprisePrompt: "Share your answers and those of everyone joining you.",
+    add: "Add another person",
+    secret: "Every answer will become part of the surprise, but we won't reveal more just yet!",
+    submit: "Confirm response",
+    submitting: "Sending…",
+    thankYou: "Thank you from our hearts!",
+    edit: "Edit response",
+    tagline: "With him, the struggle softens. With her, ease becomes complete.",
+    names: "Jihad & Yasser",
+    person: "Your details",
+    guest: "Additional person",
+    guestName: "Name",
+    qY: "What's the first word that comes to mind when you think of Yasser?",
+    qJ: "What's the first word that comes to mind when you think of Jihad?",
+    optional: "One word (optional)",
+    namePlaceholder: "Name",
+    remove: "Remove",
+    confirmedYes: "We can't wait to see you and celebrate together!",
+    confirmedNo: "We'll miss your presence, and thank you for sharing our joy from afar.",
+    count: "People joining: {n}",
+    selfAttending: "I'll be attending",
+    selfNotAttending: "You won't be counted. Add the people who will attend.",
+    errName: "Please enter a name.",
+    errLong: "This is longer than allowed.",
+    errChoose: "Please choose whether you can attend.",
+    errNobody: "Add at least one person who will attend, or choose “Unable to attend”.",
+    errNetwork: "We couldn't send your response. Please check your connection and try again; nothing you entered was lost.",
+    errConflict: "Your response was updated on another device. We've loaded the latest version; please review it and confirm again.",
+    errBusy: "Too many attempts in a short time. Please wait a minute and try again.",
+    invalidTitle: "Sorry, this invitation link isn't valid",
+    invalidBody: "Please make sure you opened the full link as you received it. If the problem continues, contact the person who sent you the invitation.",
+    loadError: "We couldn't load the invitation. Please check your connection and reload the page.",
+    retry: "Try again",
+  },
+} satisfies Record<Lang, Record<string, string>>;
+
+export type CopyKey = keyof (typeof copy)["ar"];
+
+export function t(lang: Lang, key: CopyKey, vars: Record<string, string | number> = {}): string {
+  return copy[lang][key].replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ""));
+}
+
+const ARABIC_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+export function digits(lang: Lang, value: string | number): string {
+  const s = String(value);
+  return lang === "ar" ? s.replace(/\d/g, (d) => ARABIC_DIGITS[Number(d)]) : s;
+}
+
+export function formatTime(lang: Lang, hhmm: string): string {
+  const [h, m] = hhmm.split(":").map(Number);
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  const mm = String(m).padStart(2, "0");
+  if (lang === "ar") return `${digits("ar", h12)}:${digits("ar", mm)} ${h >= 12 ? "مساءً" : "صباحًا"}`;
+  return `${h12}:${mm} ${h >= 12 ? "PM" : "AM"}`;
+}
+
+const MONTHS = {
+  ar: ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"],
+  en: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+};
+export function formatDate(lang: Lang, ymd: string): string {
+  const [, m, d] = ymd.split("-").map(Number);
+  return `${digits(lang, d)} ${MONTHS[lang][m - 1]}`;
+}
+
+export function timeLine(lang: Lang, c: PublicEventConfig): string {
+  return c.timeIsFinal ? formatTime(lang, c.startTime) : `${formatTime(lang, c.startTime)} ${t(lang, "provisional")}`;
+}
+
+export function venueLine(lang: Lang, c: PublicEventConfig): string {
+  const venue = lang === "ar" ? c.venueAr ?? c.venueEn : c.venueEn ?? c.venueAr;
+  return c.venueIsFinal && venue ? venue : t(lang, "venueTbc");
+}

@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#F2EBDD">
+<title>حين التقى الجهادُ باليُسر | J &amp; Y</title>
+<!-- Generic preview: never personalised, so forwarded links don't reveal who was invited. -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="دعوة خاصة | J &amp; Y">
+<meta property="og:description" content="لنا حكاية نودّ أن نشارككم إياها">
+<meta property="og:image" content="/og.jpg">
+<meta property="og:url" content="/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<script type="module" src="/src/invite/main.ts"></script>
+</head>
+<body class="is-loading">
+<a class="skip-link" href="#rsvp" data-i18n="rsvpCta">أخبرونا إن كنتم ستشاركوننا</a>
+<header class="topbar">
+  <a class="brand" href="#cover" aria-label="جهاد وياسر"><span class="mark" data-art="a5"></span></a>
+  <button class="language" id="language" type="button" aria-label="Switch to English" lang="en">EN</button>
+</header>
+
+<main id="main">
+  <section class="cover" id="cover" aria-labelledby="welcome">
+    <div class="cover-inner">
+      <div class="tiny-leaf" aria-hidden="true">✦</div>
+      <p class="eyebrow" data-i18n="invitation">دعوة خاصة إلى</p>
+      <h1 id="welcome"><span class="name-placeholder" aria-hidden="true"></span></h1>
+      <p class="cover-sub" data-i18n="coverSub">لنا حكاية نودّ أن نشارككم إياها</p>
+      <button class="envelope" id="open" type="button" aria-label="افتح الدعوة">
+        <span class="envelope-back"></span>
+        <span class="letter"><span class="mark" data-art="a5"></span></span>
+        <span class="envelope-pocket"></span>
+        <span class="flap"></span>
+        <span class="seal"><span class="mark mark-light" data-art="a5-mono"></span></span>
+      </button>
+      <button class="open-cta" id="openText" type="button"><span data-i18n="open">افتح الدعوة</span><span class="arrow" aria-hidden="true">↓</span></button>
+    </div>
+  </section>
+
+  <section class="invalid" id="invalid" hidden aria-live="polite">
+    <div class="invalid-inner">
+      <span class="mark" data-art="a5"></span>
+      <h1 id="invalidTitle" data-i18n="invalidTitle">عذرًا، هذا الرابط غير صالح</h1>
+      <p id="invalidBody" data-i18n="invalidBody"></p>
+      <button class="secondary" id="retry" type="button" hidden data-i18n="retry">إعادة المحاولة</button>
+    </div>
+  </section>
+
+  <section id="story" class="story" aria-label="حكايتنا">
+    <div class="story-art" aria-hidden="true">
+      <div class="scene-landscape"></div><div class="scene-light"></div><div class="scene-focus"></div><div class="scene-sun"></div>
+    </div>
+    <div class="vines" aria-hidden="true">
+      <svg id="journey" fill="none" xmlns="http://www.w3.org/2000/svg" focusable="false">
+        <defs id="journeyDefs">
+          <mask id="jInkMask" maskUnits="userSpaceOnUse" x="0" y="0" width="344" height="303"><path id="jInkTrace" d="M 155 169 C 166 143 187 147 203 152 C 217 155 224 151 228 145 C 216 161 180 164 163 186 C 143 215 168 239 197 226 C 212 219 221 210 226 198" pathLength="1" stroke="white" stroke-width="28" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 1" stroke-dashoffset="1"/><rect id="jFullInk" width="344" height="303" fill="white" opacity="0"/></mask>
+          <mask id="yInkMask" maskUnits="userSpaceOnUse" x="0" y="0" width="344" height="303"><path id="yInkTrace" d="M 191 44 C 183 76 212 108 241 145 C 264 176 267 210 241 234 C 218 257 180 258 155 248 C 128 239 114 220 118 197 C 121 162 172 115 180 87" pathLength="1" stroke="white" stroke-width="42" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 1" stroke-dashoffset="1"/><rect id="yFullInk" width="344" height="303" fill="white" opacity="0"/></mask>
+        </defs>
+        <g id="fullVineStems"></g>
+        <g id="wovenMeeting"></g>
+        <g id="botanicalBranches" opacity="0"></g>
+        <g id="yaaGroup">
+          <path id="pathY" d="M 181 28 C 196 54 211 65 214 93" stroke="#185844" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          <g id="yPathLeaves"></g>
+          <g id="yInk" opacity="0" mask="url(#yInkMask)"></g>
+          <g id="yDot1" opacity="0"></g><g id="yDot2" opacity="0"></g>
+        </g>
+        <g id="jeemGroup">
+          <path id="pathJ" d="M 174 49 C 160 65 151 85 167 113" stroke="#78947F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          <g id="jPathLeaves"></g>
+          <g id="jInk" opacity="0" mask="url(#jInkMask)"></g>
+          <g id="jDot" opacity="0"></g>
+        </g>
+      </svg>
+    </div>
+    <div class="story-copy">
+      <article class="chapter opening" data-phase="0"><div class="chapter-inner">
+        <p class="bismillah" data-i18n="bismillah">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
+        <h2 data-i18n="title">حين التقى الجهادُ باليُسر</h2>
+        <p data-i18n="intro">لعلّ في أسمائنا شيئًا من حكاياتنا التي لم تُروَ بعد...</p>
+      </div></article>
+      <article class="chapter" data-phase="1"><div class="chapter-inner">
+        <h2 data-i18n="jihad">جهاد</h2>
+        <p data-i18n="jihadStory">كانت جهاد تمضي في طريقها، تستعين بالله في كل خطوة، وترجو رفيقًا يهون معه المسير.</p>
+      </div></article>
+      <article class="chapter" data-phase="2"><div class="chapter-inner">
+        <h2 data-i18n="yasser">ياسر</h2>
+        <p data-i18n="yasserStory">وكان ياسر يمضي في طريقه، يستعين بالله في كل خطوة، ويرجو قلبًا يأنس به، وروحًا يجد في قربها السكينة.</p>
+      </div></article>
+      <article class="chapter crossing" data-phase="3"><div class="chapter-inner">
+        <h2 data-i18n="crossing">حتى التقى الطريقان...</h2>
+        <p data-i18n="meeting">فوجدت جهاد في ياسر يُسرًا، ووجد ياسر في جهاد سَكَنًا.</p>
+      </div></article>
+      <article class="chapter last-chapter" data-phase="4"><div class="chapter-inner">
+        <div class="static-mark" data-art="a5-watercolor" aria-hidden="true"></div>
+        <p data-i18n="today">واليوم، نحتفل بخطوةٍ جديدةٍ في حكايتنا، بقلوبٍ ممتنّة وآمالٍ جميلة، سائلين الله أن يبارك لنا فيما هو آتٍ.</p>
+      </div></article>
+    </div>
+  </section>
+
+  <section class="announcement" id="invitation" aria-labelledby="inviteHeading">
+    <div class="section-inner">
+      <div class="botanical-signature" data-art="b2" role="img" aria-label="جهاد وياسر"></div>
+      <p class="eyebrow" data-i18n="celebration">فرحة خطوبتنا</p>
+      <h2 id="inviteHeading" data-i18n="invite">وبكل الحب، يسعدنا أن تشاركونا فرحة خطوبتنا.</h2>
+      <div class="event-details">
+        <div class="event-date"><span data-i18n="friday">الجمعة</span><strong lang="en">22</strong><span data-i18n="month">يناير ٢٠٢٧</span></div>
+        <div class="event-info">
+          <p id="eventTime">٣:٠٠ مساءً (موعد مبدئي)</p>
+          <p id="eventVenue">المكان سيُعلن لاحقًا</p>
+          <p id="eventMap" hidden><a id="eventMapLink" href="#" target="_blank" rel="noopener noreferrer" data-i18n="map">عرض الموقع على الخريطة</a></p>
+        </div>
+      </div>
+      <p class="reply-by" id="replyBy" hidden></p>
+      <a class="primary" href="#rsvp" data-i18n="rsvpCta">أخبرونا إن كنتم ستشاركوننا</a>
+    </div>
+  </section>
+
+  <section id="rsvp" class="response" aria-labelledby="rsvpTitle">
+    <div class="section-inner response-inner">
+      <p class="eyebrow" data-i18n="rsvpLabel">ننتظركم</p>
+      <h2 id="rsvpTitle" data-i18n="rsvpTitle">هل ستشاركوننا فرحتنا؟</h2>
+      <form id="rsvpForm" novalidate>
+        <fieldset class="attendance">
+          <legend class="sr-only" data-i18n="attendanceLegend">الحضور</legend>
+          <label class="choice"><input type="radio" name="attendance" value="yes"><span><span class="choice-icon" aria-hidden="true">✓</span><span data-i18n="yes">يسعدنا الحضور</span></span></label>
+          <label class="choice"><input type="radio" name="attendance" value="no"><span><span class="choice-icon" aria-hidden="true">✧</span><span data-i18n="no">لن نتمكن من الحضور</span></span></label>
+        </fieldset>
+        <div id="attending" hidden>
+          <div class="surprise">
+            <span class="surprise-star" aria-hidden="true">✦</span>
+            <h3 data-i18n="surprise">لدينا مفاجأة لكم!</h3>
+            <p data-i18n="surpriseIntro"></p>
+            <p data-i18n="surprisePrompt"></p>
+          </div>
+          <div id="people"></div>
+          <button class="add" id="add" type="button"><span aria-hidden="true">＋</span> <span data-i18n="add">إضافة شخص آخر</span></button>
+          <p class="guest-count" id="guestCount" aria-live="polite"></p>
+          <p class="secret" data-i18n="secret"></p>
+        </div>
+        <p class="form-error" id="formError" role="alert" hidden></p>
+        <button class="primary submit" id="submit" type="submit"><span id="submitLabel" data-i18n="submit">تأكيد الرد</span></button>
+      </form>
+      <div id="confirmation" class="confirmation" hidden aria-live="polite" tabindex="-1">
+        <div class="confirm-icon" aria-hidden="true">✓</div>
+        <h3 data-i18n="thankYou">شكرًا من قلوبنا!</h3>
+        <p id="confirmationMessage"></p>
+        <p class="confirm-count" id="confirmationCount"></p>
+        <button class="secondary" type="button" id="edit" data-i18n="edit">تعديل الرد</button>
+      </div>
+    </div>
+  </section>
+
+  <footer class="closing">
+    <span class="closing-mark" data-art="a5"></span>
+    <p data-i18n="tagline">معه يهونُ الجهاد، ومعها يكتملُ اليُسر.</p>
+    <p class="footer-names" data-i18n="names">جهاد وياسر</p>
+  </footer>
+</main>
+</body>
+</html>
