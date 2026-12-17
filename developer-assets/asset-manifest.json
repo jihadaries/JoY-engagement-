@@ -1,0 +1,242 @@
+{
+  "selection_status": "A5 and B2 approved by both hosts",
+  "svg": [
+    {
+      "file": "svg/A5-animation-ready.svg",
+      "viewBox": "0 0 344 303",
+      "path_count": 7,
+      "embedded_image_count": 0,
+      "ids": [
+        "title",
+        "description",
+        "jInkMask",
+        "jInkTrace",
+        "jFullInk",
+        "yInkMask",
+        "yInkTrace",
+        "yFullInk",
+        "yaa-body",
+        "yaa-body-shape",
+        "jeem-body",
+        "jeem-body-shape",
+        "jeem-dot",
+        "jeem-dot-shape",
+        "yaa-dot-left",
+        "yaa-dot-left-shape",
+        "yaa-dot-right",
+        "yaa-dot-right-shape"
+      ]
+    },
+    {
+      "file": "svg/A5-botanical-flat-vector.svg",
+      "viewBox": "0 0 344 303",
+      "path_count": 7,
+      "embedded_image_count": 0,
+      "ids": [
+        "title",
+        "description",
+        "sage-branch",
+        "olive-branch",
+        "a5-lettering",
+        "yaa-body",
+        "jeem-body",
+        "jeem-dot",
+        "yaa-dot-left",
+        "yaa-dot-right"
+      ]
+    },
+    {
+      "file": "svg/A5-botanical-watercolor.svg",
+      "viewBox": "0 0 344 303",
+      "path_count": 5,
+      "embedded_image_count": 2,
+      "ids": [
+        "title",
+        "description",
+        "sage-branch",
+        "olive-branch",
+        "a5-lettering",
+        "yaa-body",
+        "jeem-body",
+        "jeem-dot",
+        "yaa-dot-left",
+        "yaa-dot-right"
+      ]
+    },
+    {
+      "file": "svg/A5-monogram-two-tone.svg",
+      "viewBox": "0 0 313 472",
+      "path_count": 5,
+      "embedded_image_count": 0,
+      "ids": [
+        "title",
+        "description",
+        "yaa-body",
+        "jeem-body",
+        "jeem-dot",
+        "yaa-dot-left",
+        "yaa-dot-right"
+      ]
+    },
+    {
+      "file": "svg/A5-monogram.svg",
+      "viewBox": "0 0 313 472",
+      "path_count": 5,
+      "embedded_image_count": 0,
+      "ids": [
+        "title",
+        "description",
+        "yaa-body",
+        "jeem-body",
+        "jeem-dot",
+        "yaa-dot-left",
+        "yaa-dot-right"
+      ]
+    },
+    {
+      "file": "svg/A5-olive-branch-silhouette.svg",
+      "viewBox": "0 0 344 303",
+      "path_count": 1,
+      "embedded_image_count": 0,
+      "ids": [
+        "title",
+        "description",
+        "A5-olive-branch"
+      ]
+    },
+    {
+      "file": "svg/A5-sage-branch-silhouette.svg",
+      "viewBox": "0 0 344 303",
+      "path_count": 1,
+      "embedded_image_count": 0,
+      "ids": [
+        "title",
+        "description",
+        "A5-sage-branch"
+      ]
+    },
+    {
+      "file": "svg/B2-botanical-flat-vector.svg",
+      "viewBox": "0 0 352 306",
+      "path_count": 9,
+      "embedded_image_count": 0,
+      "ids": [
+        "title",
+        "description",
+        "sage-branch",
+        "olive-branch",
+        "b2-lettering",
+        "interlocked-outer-sweep-and-yasser-tail",
+        "jihad-joined-letters",
+        "yasser-yaa-and-alif",
+        "jihad-dal",
+        "jihad-jeem-dot",
+        "interior-flourish",
+        "yasser-yaa-dots"
+      ]
+    },
+    {
+      "file": "svg/B2-botanical-watercolor.svg",
+      "viewBox": "0 0 352 306",
+      "path_count": 7,
+      "embedded_image_count": 2,
+      "ids": [
+        "title",
+        "description",
+        "sage-branch",
+        "olive-branch",
+        "b2-lettering",
+        "interlocked-outer-sweep-and-yasser-tail",
+        "jihad-joined-letters",
+        "yasser-yaa-and-alif",
+        "jihad-dal",
+        "jihad-jeem-dot",
+        "interior-flourish",
+        "yasser-yaa-dots"
+      ]
+    },
+    {
+      "file": "svg/B2-full-names.svg",
+      "viewBox": "0 0 486 518",
+      "path_count": 7,
+      "embedded_image_count": 0,
+      "ids": [
+        "title",
+        "description",
+        "interlocked-outer-sweep-and-yasser-tail",
+        "jihad-joined-letters",
+        "yasser-yaa-and-alif",
+        "jihad-dal",
+        "jihad-jeem-dot",
+        "interior-flourish",
+        "yasser-yaa-dots"
+      ]
+    },
+    {
+      "file": "svg/B2-olive-branch-silhouette.svg",
+      "viewBox": "0 0 352 306",
+      "path_count": 1,
+      "embedded_image_count": 0,
+      "ids": [
+        "title",
+        "description",
+        "B2-olive-branch"
+      ]
+    },
+    {
+      "file": "svg/B2-sage-branch-silhouette.svg",
+      "viewBox": "0 0 352 306",
+      "path_count": 1,
+      "embedded_image_count": 0,
+      "ids": [
+        "title",
+        "description",
+        "B2-sage-branch"
+      ]
+    },
+    {
+      "file": "svg/olive-leaf-1-silhouette.svg",
+      "viewBox": "0 0 80 112",
+      "path_count": 1,
+      "embedded_image_count": 0,
+      "ids": [
+        "title",
+        "description",
+        "olive-leaf-1"
+      ]
+    },
+    {
+      "file": "svg/olive-leaf-2-silhouette.svg",
+      "viewBox": "0 0 80 112",
+      "path_count": 1,
+      "embedded_image_count": 0,
+      "ids": [
+        "title",
+        "description",
+        "olive-leaf-2"
+      ]
+    },
+    {
+      "file": "svg/sage-leaf-1-silhouette.svg",
+      "viewBox": "0 0 80 112",
+      "path_count": 1,
+      "embedded_image_count": 0,
+      "ids": [
+        "title",
+        "description",
+        "sage-leaf-1"
+      ]
+    },
+    {
+      "file": "svg/sage-leaf-2-silhouette.svg",
+      "viewBox": "0 0 80 112",
+      "path_count": 1,
+      "embedded_image_count": 0,
+      "ids": [
+        "title",
+        "description",
+        "sage-leaf-2"
+      ]
+    }
+  ]
+}
