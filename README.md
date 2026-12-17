@@ -5,9 +5,10 @@ event details and an RSVP with the surprise words. Behind it are a private organ
 
 Arabic first, with English as an equal alternative. Built for phones.
 
-- **Guide for the two of you:** [docs/ORGANIZER.md](docs/ORGANIZER.md)
-- **Setting it up on Cloudflare (private staging first):** [docs/DEPLOY.md](docs/DEPLOY.md)
+- **Guide for the two of you:** [guides/ORGANIZER.md](guides/ORGANIZER.md)
+- **Setting it up on Cloudflare (private staging first):** [guides/DEPLOY.md](guides/DEPLOY.md)
 - **Design handoff (art, prototypes, brief):** [developer-assets/](developer-assets/)
+- **Public demo on GitHub Pages:** https://jihadaries.github.io/JoY-engagement-/ (see below)
 
 ## Privacy rules for this repository
 
@@ -56,12 +57,26 @@ The organizer view at `/admin/` works on localhost without signing in.
 
 `npm run assets` regenerates the optimised images in `src/assets/gen/` from `developer-assets/`.
 
+## GitHub Pages demo (`docs/`)
+
+`docs/` holds a static demo of the real guest page, for trying it on phones before Cloudflare is
+set up. It is the same story, design and reply form, built from the same code with `npm run build:pages`.
+The differences:
+
+- The server is swapped for `src/invite/demo-api.ts`.
+- Only fictional sample guests: `?guest=demo-ar` (نور) and `?guest=demo-en` (Alex).
+- Replies are saved in the visitor's browser only and sent nowhere.
+- There's no organizer view, and a "private prototype" badge and note are shown.
+
+`docs/` is generated: don't edit it by hand. Rebuild it and commit after changing the guest page.
+GitHub Pages is public, so never put real guest data in the demo.
+
 ## Tests
 
 ```sh
 npm run typecheck
 npm test            # unit tests: validation, CSV, duplicate names, exports, tokens
-npm run e2e         # browser tests against a throwaway local server and database
+npm run e2e         # browser tests: a throwaway local server and database, plus the Pages demo
 ```
 
 If Playwright's own Chromium isn't installed, point it at another copy with

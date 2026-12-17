@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = Number(process.env.E2E_PORT ?? 8789);
+export const PAGES_PORT = Number(process.env.E2E_PAGES_PORT ?? 8791);
 
 // The tests share one seeded throwaway database and change guests' replies, so they run in order.
 export default defineConfig({
@@ -18,11 +19,20 @@ export default defineConfig({
     { name: "phone", use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 } } },
     // WebKit/iPhone Safari must still be checked on a real iPhone before sending.
   ],
-  webServer: {
-    command: "node scripts/e2e-server.mjs",
-    url: `http://127.0.0.1:${PORT}/`,
-    reuseExistingServer: false,
-    timeout: 180_000,
-    env: { E2E_PORT: String(PORT) },
-  },
+  webServer: [
+    {
+      command: "node scripts/e2e-server.mjs",
+      url: `http://127.0.0.1:${PORT}/`,
+      reuseExistingServer: false,
+      timeout: 180_000,
+      env: { E2E_PORT: String(PORT) },
+    },
+    {
+      // The GitHub Pages demo as committed in docs/, under a sub-path like github.io/<repo>/.
+      command: `npx vite preview --mode pages --base /JoY-engagement-/ --port ${PAGES_PORT} --strictPort --host 127.0.0.1`,
+      url: `http://127.0.0.1:${PAGES_PORT}/JoY-engagement-/`,
+      reuseExistingServer: false,
+      timeout: 60_000,
+    },
+  ],
 });

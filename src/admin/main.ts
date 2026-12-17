@@ -466,7 +466,7 @@ function importDialog() {
   );
 }
 
-// Fictional example rows; same as docs/guest-import-template.csv.
+// Fictional example rows; same as guides/guest-import-template.csv.
 const IMPORT_TEMPLATE = [
   ["display_name", "language", "host_side", "household", "phone", "notes"],
   ["نور", "ar", "jihad", "عائلة نور", "01000000001", ""],
