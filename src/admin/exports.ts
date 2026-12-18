@@ -48,7 +48,7 @@ export function summaryRows(invitations: AdminInvitation[], duplicateIds: Set<st
   return rows;
 }
 
-// NEW copy: the WhatsApp message is not in the brief and needs the couple's approval.
+// WhatsApp message wording, approved by the couple on 18 Dec 2026.
 export function whatsappMessage(inv: Pick<AdminInvitation, "displayName" | "language" | "link">): string {
   const byLang: Record<Lang, string> = {
     ar: `السلام عليكم ${inv.displayName} 🌿\nيسعدنا أن ندعوك لمشاركتنا فرحة خطوبتنا.\nهذه دعوتك الخاصة:\n${inv.link}\n\nجهاد وياسر`,
