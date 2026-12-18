@@ -65,6 +65,8 @@ The differences:
 
 - The server is swapped for `src/invite/demo-api.ts`.
 - Only fictional sample guests: `?guest=demo-ar` (نور) and `?guest=demo-en` (Alex).
+- The event details, including the venue and map link, are set in `demo-api.ts`. The live site
+  reads them from the organizer view instead.
 - Replies are saved in the visitor's browser only and sent nowhere.
 - There's no organizer view, and a "private prototype" badge and note are shown.
 

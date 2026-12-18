@@ -65,8 +65,9 @@ Use **Event details** to set the start time, venue (Arabic and English), map lin
 Guests see the time as *provisional* and the venue as *to be confirmed* until you tick
 **final**. The map link appears only with a final venue. Changes show up for guests right away.
 
-The venue lives only here, in the private database, never in the public repository or the
-GitHub Pages demo. For a Google Maps link, paste it without anything after `?`
+The live site reads the venue only from here, in the private database. The public GitHub Pages
+demo has its own copy in `src/invite/demo-api.ts`, so update both if the venue changes.
+For a Google Maps link, paste it without anything after `?`
 (for example, `?g_st=ic` is only a sharing tag).
 
 **Add to calendar** on the guest page uses these details: a 3-hour entry starting at the
