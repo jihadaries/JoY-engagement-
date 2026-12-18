@@ -11,6 +11,10 @@ test("Arabic guest sees their name, opens the envelope and declines", async ({ p
   // The seal carries the initials; the card inside carries the full-names logo.
   await expect(page.locator(".seal svg")).toHaveCount(1);
   await expect(page.locator(".letter .letter-names svg")).toHaveCount(1);
+  // The "open" hint sits above the envelope, where it is read first.
+  const hint = await page.locator("#openText").boundingBox();
+  const env = await page.locator("#open").boundingBox();
+  expect(hint!.y + hint!.height).toBeLessThan(env!.y);
 
   await page.locator("#open").click();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);

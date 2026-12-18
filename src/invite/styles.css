@@ -58,10 +58,10 @@ html[lang="ar"] .eyebrow { letter-spacing: 0; font-size: 15px; }
 @keyframes shimmer { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
 .cover-sub { color: var(--muted); font-size: 1.15rem; }
 .cover-date { margin-top: 14px; font: 600 1.05rem/1.6 var(--ui); color: var(--emerald); letter-spacing: 0.02em; }
-.skip-details { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; padding: 8px 14px; font: 14px var(--ui); color: var(--emerald); text-decoration: underline; text-underline-offset: 4px; }
+.skip-details { display: inline-flex; align-items: center; min-height: 44px; margin-top: 2px; padding: 8px 14px; font: 14px var(--ui); color: var(--emerald); text-decoration: underline; text-underline-offset: 4px; }
 /* Fade the cover's olive grove into the story's sky, so the scene continues instead of restarting. */
 .cover::after { content: ""; position: absolute; inset: auto 0 0; height: 24%; pointer-events: none; background: linear-gradient(180deg, rgba(236, 234, 220, 0), rgba(236, 234, 220, 0.85) 62%, #eceadc); }
-.envelope { position: relative; isolation: isolate; display: block; border: 0; padding: 0; background: transparent; width: min(78vw, 360px); height: min(49vw, 225px); margin: clamp(44px, 8.2vh, 70px) auto 34px; perspective: 800px; filter: drop-shadow(0 12px 21px #654a2830); }
+.envelope { position: relative; isolation: isolate; display: block; border: 0; padding: 0; background: transparent; width: min(78vw, 360px); height: min(49vw, 225px); margin: calc(min(49vw, 225px) * 0.3) auto 30px; perspective: 800px; filter: drop-shadow(0 12px 21px #654a2830); }
 .envelope-back { position: absolute; inset: 0; background: #e1d6c1; border: 1px solid #b4a892; border-radius: 4px; }
 .letter { position: absolute; left: 8%; right: 8%; top: 6%; height: 87%; background: #fcf8ef; display: grid; place-items: center; border: 1px solid #d0c6b2; transition: transform 0.75s cubic-bezier(0.2, 0.8, 0.2, 1); z-index: 1; }
 /* The card inside shows the full-names logo; it rises into view as the envelope opens. */
@@ -78,7 +78,9 @@ html[lang="ar"] .eyebrow { letter-spacing: 0; font-size: 15px; }
 .envelope.opened .flap { transform: rotateX(104deg); z-index: 0; }
 .envelope.opened .seal { opacity: 0; pointer-events: none; }
 .envelope.opened .letter { transform: translateY(-39%); }
-.open-cta { background: none; border: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; margin: auto; min-height: 44px; padding: 4px 16px; font: 14px var(--ui); color: var(--emerald); }
+/* Above the envelope, the arrow points down at it. */
+.open-cta { background: none; border: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 14px auto 0; min-height: 44px; padding: 4px 16px; font: 14px var(--ui); color: var(--emerald); }
+.open-cta .arrow { animation: hint-bob 1.8s ease-in-out infinite; }
 .arrow { font-size: 23px; font-family: Arial, sans-serif; }
 body.is-loading .envelope, body.is-loading .open-cta { opacity: 0.55; pointer-events: none; }
 body.is-loading .story, body.is-loading .announcement, body.is-loading .response, body.is-invalid .story, body.is-invalid .announcement, body.is-invalid .response, body.is-invalid .cover, body.is-invalid .closing { display: none; }
