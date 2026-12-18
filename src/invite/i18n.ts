@@ -69,6 +69,16 @@ export const copy = {
     invalidBody: "تأكد من فتح الرابط كاملًا كما وصلك. وإذا استمرت المشكلة، تواصل مع من أرسل إليك الدعوة.", // NEW
     loadError: "تعذّر تحميل الدعوة. تأكد من الاتصال ثم أعد تحميل الصفحة.", // NEW
     retry: "إعادة المحاولة", // NEW
+    coverDate: "الجمعة ٢٢ يناير ٢٠٢٧", // NEW
+    skipToDetails: "الانتقال إلى التفاصيل والرد", // NEW
+    scrollHint: "مرّر لتكمل الحكاية", // NEW
+    addToCalendar: "أضِف إلى التقويم", // NEW
+    calendarTitle: "خطوبة جهاد وياسر", // NEW
+    calendarProvisional: "الموعد مبدئي وقد يتغيّر.", // NEW
+    calendarInvite: "دعوتك: {url}", // NEW
+    shortY: "ياسر في كلمة", // NEW
+    shortJ: "جهاد في كلمة", // NEW
+    joining: "الحضور: {names}", // NEW
   },
   en: {
     pageTitle: "When Struggle Met Ease | J & Y",
@@ -136,6 +146,16 @@ export const copy = {
     invalidBody: "Please make sure you opened the full link as you received it. If the problem continues, contact the person who sent you the invitation.",
     loadError: "We couldn't load the invitation. Please check your connection and reload the page.",
     retry: "Try again",
+    coverDate: "Friday, 22 January 2027",
+    skipToDetails: "Skip to details and reply",
+    scrollHint: "Scroll to continue the story",
+    addToCalendar: "Add to calendar",
+    calendarTitle: "Jihad & Yasser's engagement",
+    calendarProvisional: "The time is provisional and may change.",
+    calendarInvite: "Your invitation: {url}",
+    shortY: "Yasser in one word",
+    shortJ: "Jihad in one word",
+    joining: "Joining: {names}",
   },
 } satisfies Record<Lang, Record<string, string>>;
 
@@ -149,6 +169,11 @@ const ARABIC_DIGITS = "٠١٢٣٤٥٦٧٨٩";
 export function digits(lang: Lang, value: string | number): string {
   const s = String(value);
   return lang === "ar" ? s.replace(/\d/g, (d) => ARABIC_DIGITS[Number(d)]) : s;
+}
+
+/** "نور، ليلى" / "Nour, Layla" */
+export function listNames(lang: Lang, names: string[]): string {
+  return names.join(lang === "ar" ? "، " : ", ");
 }
 
 export function formatTime(lang: Lang, hhmm: string): string {
@@ -168,9 +193,6 @@ export function formatDate(lang: Lang, ymd: string): string {
   return `${digits(lang, d)} ${MONTHS[lang][m - 1]}`;
 }
 
-export function timeLine(lang: Lang, c: PublicEventConfig): string {
-  return c.timeIsFinal ? formatTime(lang, c.startTime) : `${formatTime(lang, c.startTime)} ${t(lang, "provisional")}`;
-}
 
 export function venueLine(lang: Lang, c: PublicEventConfig): string {
   const venue = lang === "ar" ? c.venueAr ?? c.venueEn : c.venueEn ?? c.venueAr;

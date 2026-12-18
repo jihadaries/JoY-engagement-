@@ -6,7 +6,9 @@ import "./styles.css";
 import type { Lang, PublicEventConfig } from "../shared/types";
 import { loadInvite, tokenFromLocation } from "./api";
 import { injectArt } from "./art";
-import { formatDate, t, timeLine, venueLine, type CopyKey } from "./i18n";
+import { downloadIcs } from "./calendar";
+import { digits, formatDate, formatTime, t, venueLine, type CopyKey } from "./i18n";
+import { createProgress } from "./progress";
 import { createRsvp, type RsvpController } from "./rsvp";
 import { createStory, type StoryEngine } from "./scroll";
 
@@ -42,8 +44,17 @@ function applyLanguage() {
 }
 
 function renderEvent() {
+  $("#eventDay").textContent = digits(lang, 22);
   if (!event) return;
-  $("#eventTime").textContent = timeLine(lang, event);
+  // The time on its own line, with "(provisional)" underneath, so neither wraps awkwardly.
+  const time = $("#eventTime");
+  time.textContent = formatTime(lang, event.startTime);
+  if (!event.timeIsFinal) {
+    const note = document.createElement("span");
+    note.className = "provisional";
+    note.textContent = t(lang, "provisional");
+    time.append(note);
+  }
   $("#eventVenue").textContent = venueLine(lang, event);
   const map = $("#eventMap");
   map.hidden = !event.mapUrl;
@@ -61,7 +72,25 @@ function openInvitation() {
     return;
   }
   envelope.classList.add("opened");
+  rememberOpened();
   setTimeout(() => $("#story").scrollIntoView({ behavior: reduced ? "auto" : "smooth" }), reduced ? 0 : 650);
+}
+
+// After a guest has opened the invitation once, the cover offers a shortcut to the details.
+const OPENED_KEY = "jy-opened";
+function rememberOpened() {
+  try {
+    localStorage.setItem(OPENED_KEY, "1");
+  } catch {
+    /* private mode: the shortcut just won't appear */
+  }
+}
+function openedBefore() {
+  try {
+    return localStorage.getItem(OPENED_KEY) === "1";
+  } catch {
+    return false;
+  }
 }
 
 function showInvalid(kind: "invalid" | "error") {
@@ -92,6 +121,8 @@ async function boot() {
   $("#open").addEventListener("click", openInvitation);
   $("#openText").addEventListener("click", openInvitation);
   $("#retry").addEventListener("click", () => location.reload());
+  document.querySelectorAll("[data-calendar]").forEach((b) => b.addEventListener("click", () => event && downloadIcs(lang, event)));
+  $("#skipDetails").addEventListener("click", rememberOpened);
 
   const token = tokenFromLocation();
   if (!token) return showInvalid("invalid");
@@ -106,6 +137,14 @@ async function boot() {
   document.body.classList.remove("is-loading");
   rsvp = createRsvp({ token, displayName, existing: data.rsvp, getLang: () => lang });
   story = createStory($("#story"));
+  createProgress();
+  $("#skipDetails").hidden = !openedBefore();
+  new IntersectionObserver((entries, obs) => {
+    if (entries.some((e) => e.isIntersecting)) {
+      rememberOpened();
+      obs.disconnect();
+    }
+  }).observe($("#invitation"));
   applyLanguage();
 }
 

@@ -36,16 +36,22 @@ test("English guest attends with words, then edits the reply", async ({ page, re
   await page.locator("#rsvp").scrollIntoViewIfNeeded();
   await page.getByRole("radio", { name: "Joyfully attending" }).check();
   const me = page.locator(".person").first();
-  await me.getByLabel(/think of Yasser/).fill("  Kind ");
-  await me.getByLabel(/think of Jihad/).fill("Brilliant");
-  await page.getByRole("button", { name: "Confirm response" }).click();
+  await me.getByLabel("Yasser in one word").fill("  Kind ");
+  await me.getByLabel("Jihad in one word").fill("Brilliant");
+  // The guest's own name is a heading, not an editable field; the button shows the headcount.
+  await expect(me.getByRole("textbox", { name: "Name" })).toHaveCount(0);
+  await expect(me.locator(".person-head")).toContainText("Alex");
+  await page.getByRole("button", { name: "Confirm response (1)" }).click();
+  await expect(page.locator("#confirmation")).toBeVisible();
+  await expect(page.locator("#confirmationNames")).toHaveText("Joining: Alex");
   await expect(page.locator("#confirmationCount")).toHaveText("People joining: 1");
 
   await page.getByRole("button", { name: "Edit response" }).click();
-  await expect(me.getByLabel(/think of Yasser/)).toHaveValue("Kind");
+  await expect(me.getByLabel("Yasser in one word")).toHaveValue("Kind");
   await page.getByRole("button", { name: "Add another person" }).click();
   await page.locator(".person").nth(1).getByLabel("Name").fill("Sam");
-  await page.getByRole("button", { name: "Confirm response" }).click();
+  await page.getByRole("button", { name: "Confirm response (2)" }).click();
+  await expect(page.locator("#confirmationNames")).toHaveText("Joining: Alex, Sam");
   await expect(page.locator("#confirmationCount")).toHaveText("People joining: 2");
 });
 
@@ -54,10 +60,10 @@ test("language switch keeps what the guest typed", async ({ page, request }) => 
   await openInvite(page, GUESTS.sara);
   await page.locator("#rsvp").scrollIntoViewIfNeeded();
   await page.getByRole("radio", { name: "يسعدنا الحضور" }).check();
-  await page.locator(".person").first().getByLabel(/ياسر/).fill("هادئ");
+  await page.locator(".person").first().getByLabel("ياسر في كلمة").fill("هادئ");
   await page.locator("#language").click();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  await expect(page.locator(".person").first().getByLabel(/think of Yasser/)).toHaveValue("هادئ");
+  await expect(page.locator(".person").first().getByLabel("Yasser in one word")).toHaveValue("هادئ");
   await expect(page.getByRole("radio", { name: "Joyfully attending" })).toBeChecked();
 });
 

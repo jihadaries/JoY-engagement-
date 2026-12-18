@@ -3,7 +3,7 @@
 import { headcount, LIMITS, validateRsvp, type FieldError, type RsvpRecord } from "../shared/rsvp";
 import type { Lang } from "../shared/types";
 import { submitRsvp } from "./api";
-import { digits, t, type CopyKey } from "./i18n";
+import { digits, listNames, t, type CopyKey } from "./i18n";
 
 interface Person {
   key: number;
@@ -109,7 +109,8 @@ export function createRsvp(opts: { token: string; displayName: string; existing:
     const id = `p${person.key}-${kind}`;
     const label = document.createElement("label");
     label.htmlFor = id;
-    label.textContent = t(L, kind === "name" ? "guestName" : kind === "y" ? "qY" : "qJ");
+    // The full questions are asked once in the surprise card; each person gets short labels.
+    label.textContent = t(L, kind === "name" ? "guestName" : kind === "y" ? "shortY" : "shortJ");
     const input = document.createElement("input");
     input.id = id;
     input.type = "text";
@@ -118,13 +119,7 @@ export function createRsvp(opts: { token: string; displayName: string; existing:
     input.autocomplete = kind === "name" ? "name" : "off";
     input.placeholder = t(L, kind === "name" ? "namePlaceholder" : "optional");
     input.maxLength = kind === "name" ? LIMITS.nameMax : LIMITS.wordMax;
-    if (kind === "name") {
-      input.required = true;
-      if (person.primary) {
-        input.readOnly = true;
-        input.setAttribute("aria-readonly", "true");
-      }
-    }
+    if (kind === "name") input.required = true;
     const key = `${index}.${kind === "name" ? "name" : kind === "y" ? "wordForYasser" : "wordForJihad"}`;
     input.addEventListener("input", () => {
       person[kind] = input.value;
@@ -158,11 +153,12 @@ export function createRsvp(opts: { token: string; displayName: string; existing:
     state.people.forEach((person, index) => {
       const card = document.createElement("section");
       card.className = "person";
-      card.setAttribute("aria-label", person.primary ? t(L, "person") : `${t(L, "guest")} ${digits(L, index)}`);
+      card.setAttribute("aria-label", person.primary ? opts.displayName : `${t(L, "guest")} ${digits(L, index)}`);
       const head = document.createElement("div");
       head.className = "person-head";
       const title = document.createElement("strong");
-      title.textContent = person.primary ? t(L, "person") : t(L, "guest");
+      // The invited guest's own name is fixed by the invitation, so it is a heading, not a field.
+      title.textContent = person.primary ? opts.displayName : t(L, "guest");
       head.append(title);
       if (!person.primary) {
         const remove = document.createElement("button");
@@ -179,7 +175,8 @@ export function createRsvp(opts: { token: string; displayName: string; existing:
         });
         head.append(remove);
       }
-      card.append(head, ...field(person, index, "name"));
+      card.append(head);
+      if (!person.primary) card.append(...field(person, index, "name"));
 
       if (person.primary) {
         // A guest may answer for others without attending themselves.
@@ -219,6 +216,12 @@ export function createRsvp(opts: { token: string; displayName: string; existing:
   }
   function renderCount() {
     $("#guestCount").textContent = t(lang(), "count", { n: digits(lang(), attendingCount()) });
+    renderSubmitLabel();
+  }
+  /** "تأكيد الرد (٢)": the headcount on the button catches a forgotten person before sending. */
+  function renderSubmitLabel(L = lang()) {
+    const n = state.attendance === "yes" ? attendingCount() : 0;
+    $("#submitLabel").textContent = state.saving ? t(L, "submitting") : n > 0 ? `${t(L, "submit")} (${digits(L, n)})` : t(L, "submit");
   }
 
   function render(newLang?: Lang) {
@@ -236,14 +239,17 @@ export function createRsvp(opts: { token: string; displayName: string; existing:
     const submitBtn = $<HTMLButtonElement>("#submit");
     submitBtn.disabled = state.saving;
     submitBtn.setAttribute("aria-busy", String(state.saving));
-    $("#submitLabel").textContent = t(L, state.saving ? "submitting" : "submit");
+    renderSubmitLabel(L);
 
     form.hidden = state.submitted;
     const confirmation = $("#confirmation");
     confirmation.hidden = !state.submitted;
     $("#confirmationMessage").textContent = t(L, state.attendance === "yes" ? "confirmedYes" : "confirmedNo");
+    const coming = state.attendance === "yes" ? state.people.filter((p) => p.attending).map((p) => p.name.trim()) : [];
+    $("#confirmationNames").textContent = coming.length ? t(L, "joining", { names: listNames(L, coming) }) : "";
     $("#confirmationCount").textContent =
       state.attendance === "yes" ? t(L, "count", { n: digits(L, headcount({ attendance: "yes", attendees: state.people })) }) : "";
+    $("#confirmCalendar").hidden = state.attendance !== "yes";
   }
 
   async function submit() {

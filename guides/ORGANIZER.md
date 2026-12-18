@@ -65,6 +65,15 @@ Use **Event details** to set the start time, venue (Arabic and English), map lin
 Guests see the time as *provisional* and the venue as *to be confirmed* until you tick
 **final**. The map link appears only with a final venue. Changes show up for guests right away.
 
+The venue lives only here, in the private database, never in the public repository or the
+GitHub Pages demo. For a Google Maps link, paste it without anything after `?`
+(for example, `?g_st=ic` is only a sharing tag).
+
+**Add to calendar** on the guest page uses these details: a 3-hour entry starting at the
+start time (Cairo time), with the venue and map link once the venue is final, and a reminder the
+day before. If you change the time later, guests who add it again get the same entry updated,
+not a second one.
+
 ## Exports
 
 - **Excel**: one file with an *Attendees* sheet (one row per person coming, with both words) and an

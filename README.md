@@ -93,5 +93,8 @@ These strings are not in the brief and are marked `// NEW` in `src/invite/i18n.t
 - "Sending…".
 - The "I'll be attending" switch and its hint.
 - Form errors, the invalid-link screen and the load-error message.
+- The cover date line, the "skip to details" link and the scroll hint.
+- "Add to calendar" and the calendar entry's title and notes.
+- The short per-person labels (ياسر في كلمة / جهاد في كلمة) and the "Joining: …" line on the confirmation.
 
 The WhatsApp message in `src/admin/exports.ts` is also new.
