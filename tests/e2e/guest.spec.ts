@@ -8,6 +8,9 @@ test("Arabic guest sees their name, opens the envelope and declines", async ({ p
   await expect(page.locator("#welcome")).toContainText("نور");
   await expect(page).toHaveTitle(/.+/);
   await noHorizontalOverflow(page);
+  // The seal carries the initials; the card inside carries the full-names logo.
+  await expect(page.locator(".seal svg")).toHaveCount(1);
+  await expect(page.locator(".letter .letter-names svg")).toHaveCount(1);
 
   await page.locator("#open").click();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
