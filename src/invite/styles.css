@@ -61,17 +61,21 @@ html[lang="ar"] .eyebrow { letter-spacing: 0; font-size: 15px; }
 .skip-details { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; padding: 8px 14px; font: 14px var(--ui); color: var(--emerald); text-decoration: underline; text-underline-offset: 4px; }
 /* Fade the cover's olive grove into the story's sky, so the scene continues instead of restarting. */
 .cover::after { content: ""; position: absolute; inset: auto 0 0; height: 24%; pointer-events: none; background: linear-gradient(180deg, rgba(236, 234, 220, 0), rgba(236, 234, 220, 0.85) 62%, #eceadc); }
-.envelope { position: relative; isolation: isolate; display: block; border: 0; padding: 0; background: transparent; width: min(78vw, 360px); height: min(49vw, 225px); margin: 40px auto 34px; perspective: 800px; filter: drop-shadow(0 12px 21px #654a2830); }
+.envelope { position: relative; isolation: isolate; display: block; border: 0; padding: 0; background: transparent; width: min(78vw, 360px); height: min(49vw, 225px); margin: clamp(44px, 8.2vh, 70px) auto 34px; perspective: 800px; filter: drop-shadow(0 12px 21px #654a2830); }
 .envelope-back { position: absolute; inset: 0; background: #e1d6c1; border: 1px solid #b4a892; border-radius: 4px; }
 .letter { position: absolute; left: 8%; right: 8%; top: 6%; height: 87%; background: #fcf8ef; display: grid; place-items: center; border: 1px solid #d0c6b2; transition: transform 0.75s cubic-bezier(0.2, 0.8, 0.2, 1); z-index: 1; }
-.letter .mark { width: 30%; height: 70%; }
+/* The card inside shows the full-names logo; it rises into view as the envelope opens. */
+.letter { align-items: start; }
+.letter-names { display: block; width: 60%; aspect-ratio: 352 / 306; margin-top: 5%; }
+.letter-names svg { display: block; width: 100%; height: 100%; }
 .envelope-pocket { position: absolute; inset: 0; z-index: 2; border-radius: 3px; clip-path: polygon(0 0, 50% 54%, 100% 0, 100% 100%, 0 100%);
   background: linear-gradient(31deg, transparent 48.9%, #b2a58f 49.2%, transparent 49.6%), linear-gradient(-31deg, transparent 48.9%, #b2a58f 49.2%, transparent 49.6%), linear-gradient(165deg, #eee5d5, #e7decd); }
 .flap { position: absolute; inset: 0 0 36%; background: linear-gradient(180deg, #ddd3bf, #eee3d0); clip-path: polygon(0 0, 100% 0, 50% 100%); transform-origin: top; transition: transform 0.65s ease; z-index: 3; }
 .seal { display: grid; place-items: center; position: absolute; top: 45%; left: 50%; transform: translate(-50%, -50%); width: 64px; height: 64px; border-radius: 50%; z-index: 4; transition: opacity 0.25s;
   background: radial-gradient(circle at 34% 24%, #326b54, #164733 75%); box-shadow: 0 4px 8px #473a2960, inset 0 0 0 3px #5c826650, inset 0 0 0 5px #123d31; }
 .seal .mark { width: 28px; height: 40px; }
-.envelope.opened .flap { transform: rotateX(180deg); z-index: 0; }
+/* Opened, the flap leans back (rather than lying flat upward), so it stays clear of the line above. */
+.envelope.opened .flap { transform: rotateX(104deg); z-index: 0; }
 .envelope.opened .seal { opacity: 0; pointer-events: none; }
 .envelope.opened .letter { transform: translateY(-39%); }
 .open-cta { background: none; border: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; margin: auto; min-height: 44px; padding: 4px 16px; font: 14px var(--ui); color: var(--emerald); }
