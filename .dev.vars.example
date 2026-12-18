@@ -1,0 +1,5 @@
+# Copy to .dev.vars for local development only (never commit .dev.vars).
+# Generate a key with: node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+TOKEN_KEY=REPLACE_WITH_BASE64_32_BYTES
+# Lets you open /admin on localhost without Cloudflare Access. Ignored on any other host.
+DEV_ADMIN_EMAIL=organizer@example.com

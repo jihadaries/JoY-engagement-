@@ -1,0 +1,312 @@
+// The RSVP form. State lives here, outside the DOM, so switching language only re-renders labels
+// and never loses what the guest typed.
+import { headcount, LIMITS, validateRsvp, type FieldError, type RsvpRecord } from "../shared/rsvp";
+import type { Lang } from "../shared/types";
+import { submitRsvp } from "./api";
+import { digits, t, type CopyKey } from "./i18n";
+
+interface Person {
+  key: number;
+  name: string;
+  attending: boolean;
+  y: string;
+  j: string;
+  primary: boolean;
+}
+
+interface State {
+  attendance: "" | "yes" | "no";
+  people: Person[];
+  submitted: boolean;
+  version: number;
+  saving: boolean;
+  formError: CopyKey | null;
+  fieldErrors: Record<string, FieldError>;
+  requestId: string | null;
+}
+
+export interface RsvpController {
+  render(lang: Lang): void;
+}
+
+const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+
+export function createRsvp(opts: { token: string; displayName: string; existing: RsvpRecord | null; getLang: () => Lang }): RsvpController {
+  let nextKey = 1;
+  const primary = (): Person => ({ key: nextKey++, name: opts.displayName, attending: true, y: "", j: "", primary: true });
+
+  const state: State = {
+    attendance: "",
+    people: [primary()],
+    submitted: false,
+    version: 0,
+    saving: false,
+    formError: null,
+    fieldErrors: {},
+    requestId: null,
+  };
+  loadRecord(opts.existing);
+
+  function loadRecord(r: RsvpRecord | null) {
+    if (!r) return;
+    state.attendance = r.attendance;
+    state.version = r.version;
+    state.submitted = true;
+    if (r.attendance === "yes" && r.attendees.length) {
+      state.people = r.attendees.map((a) => ({
+        key: nextKey++,
+        name: a.isPrimary ? opts.displayName : a.name,
+        attending: a.attending,
+        y: a.wordForYasser ?? "",
+        j: a.wordForJihad ?? "",
+        primary: a.isPrimary,
+      }));
+      if (!state.people[0]?.primary) state.people.unshift(primary());
+    } else {
+      state.people = [primary()];
+    }
+  }
+
+  const form = $<HTMLFormElement>("#rsvpForm");
+  const peopleRoot = $("#people");
+
+  // Any change invalidates a pending retry id: an edited form is a new submission.
+  const touched = () => {
+    state.requestId = null;
+  };
+
+  form.querySelectorAll<HTMLInputElement>("[name=attendance]").forEach((radio) =>
+    radio.addEventListener("change", () => {
+      state.attendance = radio.value as "yes" | "no";
+      state.formError = null;
+      touched();
+      render();
+    }),
+  );
+  $("#add").addEventListener("click", () => {
+    if (state.people.length >= LIMITS.peopleMax) return;
+    state.people.push({ key: nextKey++, name: "", attending: true, y: "", j: "", primary: false });
+    touched();
+    renderPeople();
+    peopleRoot.querySelector<HTMLInputElement>(`#p${state.people.at(-1)!.key}-name`)?.focus();
+  });
+  $("#edit").addEventListener("click", () => {
+    state.submitted = false;
+    render();
+    form.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    void submit();
+  });
+
+  function lang() {
+    return opts.getLang();
+  }
+
+  function field(person: Person, index: number, kind: "name" | "y" | "j"): HTMLElement[] {
+    const L = lang();
+    const id = `p${person.key}-${kind}`;
+    const label = document.createElement("label");
+    label.htmlFor = id;
+    label.textContent = t(L, kind === "name" ? "guestName" : kind === "y" ? "qY" : "qJ");
+    const input = document.createElement("input");
+    input.id = id;
+    input.type = "text";
+    input.dir = "auto";
+    input.value = person[kind];
+    input.autocomplete = kind === "name" ? "name" : "off";
+    input.placeholder = t(L, kind === "name" ? "namePlaceholder" : "optional");
+    input.maxLength = kind === "name" ? LIMITS.nameMax : LIMITS.wordMax;
+    if (kind === "name") {
+      input.required = true;
+      if (person.primary) {
+        input.readOnly = true;
+        input.setAttribute("aria-readonly", "true");
+      }
+    }
+    const key = `${index}.${kind === "name" ? "name" : kind === "y" ? "wordForYasser" : "wordForJihad"}`;
+    input.addEventListener("input", () => {
+      person[kind] = input.value;
+      touched();
+      if (kind === "name") renderCount();
+      // Clear this field's error as soon as the guest edits it (without re-rendering, to keep focus).
+      if (state.fieldErrors[key]) {
+        delete state.fieldErrors[key];
+        input.removeAttribute("aria-invalid");
+        input.removeAttribute("aria-describedby");
+        document.getElementById(`${id}-error`)?.remove();
+      }
+    });
+    const err = state.fieldErrors[key];
+    const out: HTMLElement[] = [label, input];
+    if (err) {
+      const msg = document.createElement("p");
+      msg.className = "field-error";
+      msg.id = `${id}-error`;
+      msg.textContent = t(L, err === "name_required" ? "errName" : "errLong");
+      input.setAttribute("aria-invalid", "true");
+      input.setAttribute("aria-describedby", msg.id);
+      out.push(msg);
+    }
+    return out;
+  }
+
+  function renderPeople() {
+    const L = lang();
+    peopleRoot.replaceChildren();
+    state.people.forEach((person, index) => {
+      const card = document.createElement("section");
+      card.className = "person";
+      card.setAttribute("aria-label", person.primary ? t(L, "person") : `${t(L, "guest")} ${digits(L, index)}`);
+      const head = document.createElement("div");
+      head.className = "person-head";
+      const title = document.createElement("strong");
+      title.textContent = person.primary ? t(L, "person") : t(L, "guest");
+      head.append(title);
+      if (!person.primary) {
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "remove";
+        remove.textContent = t(L, "remove");
+        remove.setAttribute("aria-label", `${t(L, "remove")} ${person.name || t(L, "guest")}`);
+        remove.addEventListener("click", () => {
+          state.people.splice(index, 1);
+          state.fieldErrors = {};
+          touched();
+          renderPeople();
+          $("#add").focus();
+        });
+        head.append(remove);
+      }
+      card.append(head, ...field(person, index, "name"));
+
+      if (person.primary) {
+        // A guest may answer for others without attending themselves.
+        const sw = document.createElement("label");
+        sw.className = "self-switch";
+        const box = document.createElement("input");
+        box.type = "checkbox";
+        box.setAttribute("role", "switch");
+        box.checked = person.attending;
+        box.addEventListener("change", () => {
+          person.attending = box.checked;
+          state.formError = null;
+          touched();
+          renderPeople();
+          peopleRoot.querySelector<HTMLInputElement>(".self-switch input")?.focus();
+        });
+        const text = document.createElement("span");
+        text.textContent = t(L, "selfAttending");
+        sw.append(box, text);
+        card.append(sw);
+        if (!person.attending) {
+          const hint = document.createElement("p");
+          hint.className = "self-hint";
+          hint.textContent = t(L, "selfNotAttending");
+          card.append(hint);
+        }
+      }
+      if (!person.primary || person.attending) card.append(...field(person, index, "y"), ...field(person, index, "j"));
+      peopleRoot.append(card);
+    });
+    $<HTMLButtonElement>("#add").hidden = state.people.length >= LIMITS.peopleMax;
+    renderCount();
+  }
+
+  function attendingCount() {
+    return state.people.filter((p) => p.attending).length;
+  }
+  function renderCount() {
+    $("#guestCount").textContent = t(lang(), "count", { n: digits(lang(), attendingCount()) });
+  }
+
+  function render(newLang?: Lang) {
+    const L = newLang ?? lang();
+    form.querySelectorAll<HTMLInputElement>("[name=attendance]").forEach((r) => (r.checked = r.value === state.attendance));
+    const attending = $("#attending");
+    attending.hidden = state.attendance !== "yes";
+    if (state.attendance === "yes") renderPeople();
+    else peopleRoot.replaceChildren();
+
+    const error = $("#formError");
+    error.hidden = !state.formError;
+    error.textContent = state.formError ? t(L, state.formError) : "";
+
+    const submitBtn = $<HTMLButtonElement>("#submit");
+    submitBtn.disabled = state.saving;
+    submitBtn.setAttribute("aria-busy", String(state.saving));
+    $("#submitLabel").textContent = t(L, state.saving ? "submitting" : "submit");
+
+    form.hidden = state.submitted;
+    const confirmation = $("#confirmation");
+    confirmation.hidden = !state.submitted;
+    $("#confirmationMessage").textContent = t(L, state.attendance === "yes" ? "confirmedYes" : "confirmedNo");
+    $("#confirmationCount").textContent =
+      state.attendance === "yes" ? t(L, "count", { n: digits(L, headcount({ attendance: "yes", attendees: state.people })) }) : "";
+  }
+
+  async function submit() {
+    if (state.saving) return;
+    const L = lang();
+    if (!state.attendance) {
+      state.formError = "errChoose";
+      render();
+      return;
+    }
+    const attendees = state.people.map((p) => ({ name: p.name, attending: p.attending, wordForYasser: p.y, wordForJihad: p.j }));
+    const check = validateRsvp({ attendance: state.attendance, attendees }, opts.displayName);
+    state.fieldErrors = check.fieldErrors;
+    state.formError = check.formError === "nobody_attending" ? "errNobody" : check.formError === "attendance_required" ? "errChoose" : null;
+    if (!check.ok) {
+      render();
+      peopleRoot.querySelector<HTMLInputElement>("[aria-invalid=true]")?.focus();
+      return;
+    }
+
+    state.saving = true;
+    state.requestId ??= crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    render();
+    const result = await submitRsvp({
+      token: opts.token,
+      requestId: state.requestId,
+      expectedVersion: state.version,
+      attendance: state.attendance,
+      attendees: state.attendance === "yes" ? attendees : [],
+    });
+    state.saving = false;
+
+    if (result.ok) {
+      loadRecord(result.data.rsvp);
+      state.requestId = null;
+      state.formError = null;
+      state.fieldErrors = {};
+      render();
+      $("#confirmation").focus({ preventScroll: true });
+      $("#confirmation").scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    if (result.kind === "conflict") {
+      // Another device saved first: show the latest saved answer for review.
+      loadRecord(result.data?.rsvp ?? null);
+      state.submitted = false;
+      state.requestId = null;
+      state.formError = "errConflict";
+    } else if (result.kind === "invalid") {
+      state.fieldErrors = result.data?.detail?.fieldErrors ?? {};
+      state.formError = result.data?.detail?.formError === "nobody_attending" ? "errNobody" : null;
+    } else if (result.kind === "not_found") {
+      // The link was revoked or replaced while the page was open.
+      state.formError = "invalidBody";
+    } else if (result.kind === "rate_limited") {
+      state.formError = "errBusy";
+    } else {
+      // Network failure: everything stays as typed and the same request id is reused on retry.
+      state.formError = "errNetwork";
+    }
+    render(L);
+  }
+
+  render();
+  return { render };
+}

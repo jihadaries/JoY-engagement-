@@ -1,0 +1,14 @@
+# Cloudflare Pages project. See guides/DEPLOY.md.
+name = "jy-engagement"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "jy-invitations"
+# Replace with the id printed by `npx wrangler d1 create jy-invitations` (not a secret).
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+# Secrets and per-account settings are set in the Cloudflare dashboard, never in this public repo:
+#   TOKEN_KEY, ADMIN_EMAILS (secrets), ACCESS_TEAM_DOMAIN, ACCESS_AUD (variables)
