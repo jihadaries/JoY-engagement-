@@ -61,8 +61,15 @@ test("language switch keeps what the guest typed", async ({ page, request }) => 
   await page.locator("#rsvp").scrollIntoViewIfNeeded();
   await page.getByRole("radio", { name: "يسعدنا الحضور" }).check();
   await page.locator(".person").first().getByLabel("ياسر في كلمة").fill("هادئ");
+  // The tagline closes the story (not the footer); each name word is set apart for its colour.
+  const tagline = page.locator(".last-chapter .tagline");
+  await expect(tagline).toHaveText(/معه يهونُ الجهاد،\s*ومعها يكتملُ اليُسر\./);
+  await expect(tagline.locator(".tg-jihad")).toHaveText("الجهاد");
+  await expect(page.locator(".closing")).not.toContainText("يهونُ");
   await page.locator("#language").click();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(tagline).toHaveText(/With him, the struggle softens\.\s*With her, ease becomes complete\./);
+  await expect(tagline.locator(".tg-yusr")).toHaveText("ease");
   await expect(page.locator(".person").first().getByLabel("Yasser in one word")).toHaveValue("هادئ");
   await expect(page.getByRole("radio", { name: "Joyfully attending" })).toBeChecked();
 });
@@ -113,6 +120,7 @@ test("works at 320px and with reduced motion", async ({ browser, clientIp }) => 
   // With reduced motion the monogram reveal is shown in its finished state.
   await page.locator("#invitation").scrollIntoViewIfNeeded();
   await expect(page.locator("#yInk")).not.toHaveAttribute("opacity", "0");
+  await expect(page.locator(".tagline-line").last()).toHaveCSS("opacity", "1");
   expect(errors).toEqual([]);
   await context.close();
 });

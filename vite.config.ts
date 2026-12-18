@@ -13,7 +13,8 @@ export default defineConfig(({ mode }): UserConfig => {
       resolve: { alias: [{ find: /^\.\/api$/, replacement: resolve(root, "src/invite/demo-api.ts") }] },
       build: {
         target: ["es2020", "safari15"],
-        outDir: "docs",
+        // PAGES_OUT=docs/preview builds a side-by-side preview (npm run build:preview).
+        outDir: process.env.PAGES_OUT ?? "docs",
         emptyOutDir: true,
         rollupOptions: { input: { invite: resolve(root, "invite.html") } },
       },
