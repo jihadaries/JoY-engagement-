@@ -15,10 +15,10 @@ const GUESTS: Record<string, { displayName: string; language: Lang }> = {
 
 const EVENT: PublicEventConfig = {
   startTime: "15:00",
-  timeIsFinal: false,
+  timeIsFinal: true,
   // The real venue, shown in the public demo at the couple's request (18 Dec 2026).
-  venueAr: "قاعة ماجيك",
-  venueEn: "Magic Hall",
+  venueAr: "قاعة ماجيك، دار ضباط المهندسين بحلوان",
+  venueEn: "Magic Hall, Engineers Officers' Club, Helwan",
   venueIsFinal: true,
   mapUrl: "https://maps.app.goo.gl/VGUUFJAd8WaHbZ1i6",
   rsvpDeadline: "2027-01-15",

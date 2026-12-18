@@ -64,6 +64,9 @@ Use **More…**:
 Use **Event details** to set the start time, venue (Arabic and English), map link and reply-by date.
 Guests see the time as *provisional* and the venue as *to be confirmed* until you tick
 **final**. The map link appears only with a final venue. Changes show up for guests right away.
+In the venue, the first comma starts a second line for guests: enter
+`قاعة ماجيك، دار ضباط المهندسين بحلوان` and `Magic Hall, Engineers Officers' Club, Helwan`.
+The 3:00 PM start time was confirmed on 18 December 2026, so it is already marked final.
 
 The live site reads the venue only from here, in the private database. The public GitHub Pages
 demo has its own copy in `src/invite/demo-api.ts`, so update both if the venue changes.

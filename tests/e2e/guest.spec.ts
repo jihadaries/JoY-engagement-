@@ -20,7 +20,10 @@ test("Arabic guest sees their name, opens the envelope and declines", async ({ p
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
 
   await page.locator("#rsvp").scrollIntoViewIfNeeded();
-  await expect(page.locator("#eventTime")).toContainText("مبدئي");
+  // The 3:00 PM start was confirmed (migration 0002), so it is no longer marked provisional.
+  await expect(page.locator("#eventTime")).toHaveText("٣:٠٠ مساءً");
+  // Add to calendar is offered after a "yes" only, not in the event details.
+  await expect(page.locator(".event-actions [data-calendar]")).toHaveCount(0);
   await expect(page.locator("#replyBy")).toContainText("١٥");
   await page.getByRole("radio", { name: "لن نتمكن من الحضور" }).check();
   await page.getByRole("button", { name: "تأكيد الرد" }).click();
@@ -75,8 +78,8 @@ test("language switch keeps what the guest typed", async ({ page, request }) => 
   await expect(page.locator(".closing")).not.toContainText("يهونُ");
   await page.locator("#language").click();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  await expect(tagline).toHaveText(/With him, the struggle softens\.\s*With her, ease becomes complete\./);
-  await expect(tagline.locator(".tg-yusr")).toHaveText("ease");
+  await expect(tagline).toHaveText(/With him, the struggle softens\.\s*With her, tranquility becomes full\./);
+  await expect(tagline.locator(".tg-yusr")).toHaveText("tranquility");
   await expect(page.locator(".person").first().getByLabel("Yasser in one word")).toHaveValue("هادئ");
   await expect(page.getByRole("radio", { name: "Joyfully attending" })).toBeChecked();
 });

@@ -518,7 +518,7 @@ function configDialog() {
   openDialog(
     "Event details",
     [
-      h("p", { class: "hint" }, "Guests see the time as provisional and the venue as 'to be confirmed' until you tick the boxes below. The map link is only shown with a confirmed venue."),
+      h("p", { class: "hint" }, "Guests see the time as provisional and the venue as 'to be confirmed' until you tick the boxes below. The map link is only shown with a confirmed venue. In the venue, the first comma starts a second line on the guest page."),
       labelled("Start time (Cairo)", time),
       h("label", { class: "check" }, timeFinal, " Time is final"),
       labelled("Venue (Arabic)", venueAr),
