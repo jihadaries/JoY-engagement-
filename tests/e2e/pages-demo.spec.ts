@@ -12,6 +12,8 @@ test("GitHub Pages demo works offline from the server, with sample guests only",
   await expect(page.locator("#welcome")).toHaveText("نور");
   await expect(page.locator(".demo-badge")).toBeVisible();
   await noHorizontalOverflow(page);
+  await expect(page.locator("#eventVenue")).toHaveText("قاعة ماجيك");
+  await expect(page.locator("#eventMapLink")).toHaveAttribute("href", "https://maps.app.goo.gl/VGUUFJAd8WaHbZ1i6");
 
   await page.locator("#rsvp").scrollIntoViewIfNeeded();
   await page.getByRole("radio", { name: "يسعدنا الحضور" }).check();
@@ -28,6 +30,7 @@ test("GitHub Pages demo works offline from the server, with sample guests only",
   await page.getByRole("link", { name: "Alex (English)" }).click();
   await expect(page.locator("#welcome")).toHaveText("Alex");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.locator("#eventVenue")).toHaveText("Magic Hall");
 
   await page.goto(`${DEMO}?guest=unknown`);
   await expect(page.locator("#invalid")).toBeVisible();
