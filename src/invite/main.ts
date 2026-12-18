@@ -7,6 +7,7 @@ import type { Lang, PublicEventConfig } from "../shared/types";
 import { loadInvite, tokenFromLocation } from "./api";
 import { injectArt } from "./art";
 import { downloadIcs } from "./calendar";
+import { glideTo } from "./glide";
 import { digits, formatDate, formatTime, t, tagline, venueLine, type CopyKey } from "./i18n";
 import { createProgress } from "./progress";
 import { createRsvp, type RsvpController } from "./rsvp";
@@ -76,16 +77,29 @@ function renderEvent() {
   if (event.rsvpDeadline) replyBy.textContent = t(lang, "replyBy", { date: formatDate(lang, event.rsvpDeadline) });
 }
 
+// Opening the envelope: the card rises, the guest has a moment to see the names on it, then
+// the page glides slowly down to the story.
+function goToStory(delay: number) {
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const go = () => {
+    const pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+    const target = $("#story").getBoundingClientRect().top + scrollY - pad;
+    if (reduced) scrollTo(0, target);
+    else glideTo(target, Math.min(3000, Math.max(2000, 1500 + Math.abs(target - scrollY))));
+  };
+  if (reduced || !delay) go();
+  else setTimeout(go, delay);
+}
+
 function openInvitation() {
   const envelope = $("#open");
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (envelope.classList.contains("opened")) {
-    $("#story").scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
+    goToStory(0);
     return;
   }
   envelope.classList.add("opened");
   rememberOpened();
-  setTimeout(() => $("#story").scrollIntoView({ behavior: reduced ? "auto" : "smooth" }), reduced ? 0 : 650);
+  goToStory(1100);
 }
 
 // After a guest has opened the invitation once, the cover offers a shortcut to the details.
