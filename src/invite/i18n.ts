@@ -1,7 +1,7 @@
 import type { Lang, PublicEventConfig } from "../shared/types";
 
-// Copy from the developer brief (prototype baseline). Strings marked NEW were not in the brief
-// and need the couple's review before launch.
+// Copy from the developer brief (prototype baseline), plus strings added during the build that
+// the couple approved on 18 Dec 2026. Any new string added later needs their review before launch.
 export const copy = {
   ar: {
     pageTitle: "حين التقى الجهادُ باليُسر | J & Y",
@@ -26,8 +26,8 @@ export const copy = {
     month: "يناير ٢٠٢٧",
     provisional: "(موعد مبدئي)",
     venueTbc: "المكان سيُعلن لاحقًا",
-    map: "عرض الموقع على الخريطة", // NEW
-    replyBy: "نرجو الرد قبل {date}", // NEW
+    map: "عرض الموقع على الخريطة",
+    replyBy: "نرجو الرد قبل {date}",
     rsvpCta: "أخبرونا إن كنتم ستشاركوننا",
     rsvpLabel: "ننتظركم",
     rsvpTitle: "هل ستشاركوننا فرحتنا؟",
@@ -40,7 +40,7 @@ export const copy = {
     add: "إضافة شخص آخر",
     secret: "كل إجابة هتكون جزء من المفاجأة، بس مش هنقول أكتر من كده دلوقتي!",
     submit: "تأكيد الرد",
-    submitting: "جارٍ الإرسال…", // NEW
+    submitting: "جارٍ الإرسال…",
     thankYou: "شكرًا من قلوبنا!",
     edit: "تعديل الرد",
     tagline: "معه يهونُ الجهاد، ومعها يكتملُ اليُسر.",
@@ -56,19 +56,29 @@ export const copy = {
     confirmedYes: "متحمّسين نشوفكم ونشارككم فرحتنا!",
     confirmedNo: "هنفتقد وجودكم، وشكرًا لمشاركتنا الفرحة من بعيد.",
     count: "عدد المشاركين: {n}",
-    selfAttending: "سأحضر بنفسي", // NEW
-    selfNotAttending: "لن نحسبك ضمن الحضور. أضف من سيحضر.", // NEW
-    errName: "من فضلك اكتب الاسم.", // NEW
-    errLong: "النص أطول من المسموح.", // NEW
-    errChoose: "من فضلك اختر إن كنت ستحضر.", // NEW
-    errNobody: "أضف شخصًا واحدًا على الأقل سيحضر، أو اختر «لن نتمكن من الحضور».", // NEW
-    errNetwork: "تعذّر إرسال الرد. تأكد من الاتصال وحاول مرة أخرى؛ لم يضِع شيء مما كتبته.", // NEW
-    errConflict: "تم تحديث ردك من جهاز آخر. عرضنا لك أحدث نسخة؛ راجعها ثم أكّد الرد.", // NEW
-    errBusy: "محاولات كثيرة في وقت قصير. انتظر دقيقة ثم حاول مرة أخرى.", // NEW
-    invalidTitle: "عذرًا، هذا الرابط غير صالح", // NEW
-    invalidBody: "تأكد من فتح الرابط كاملًا كما وصلك. وإذا استمرت المشكلة، تواصل مع من أرسل إليك الدعوة.", // NEW
-    loadError: "تعذّر تحميل الدعوة. تأكد من الاتصال ثم أعد تحميل الصفحة.", // NEW
-    retry: "إعادة المحاولة", // NEW
+    selfAttending: "سأحضر بنفسي",
+    selfNotAttending: "لن نحسبك ضمن الحضور. أضف من سيحضر.",
+    errName: "من فضلك اكتب الاسم.",
+    errLong: "النص أطول من المسموح.",
+    errChoose: "من فضلك اختر إن كنت ستحضر.",
+    errNobody: "أضف شخصًا واحدًا على الأقل سيحضر، أو اختر «لن نتمكن من الحضور».",
+    errNetwork: "تعذّر إرسال الرد. تأكد من الاتصال وحاول مرة أخرى؛ لم يضِع شيء مما كتبته.",
+    errConflict: "تم تحديث ردك من جهاز آخر. عرضنا لك أحدث نسخة؛ راجعها ثم أكّد الرد.",
+    errBusy: "محاولات كثيرة في وقت قصير. انتظر دقيقة ثم حاول مرة أخرى.",
+    invalidTitle: "عذرًا، هذا الرابط غير صالح",
+    invalidBody: "تأكد من فتح الرابط كاملًا كما وصلك. وإذا استمرت المشكلة، تواصل مع من أرسل إليك الدعوة.",
+    loadError: "تعذّر تحميل الدعوة. تأكد من الاتصال ثم أعد تحميل الصفحة.",
+    retry: "إعادة المحاولة",
+    coverDate: "الجمعة ٢٢ يناير ٢٠٢٧",
+    skipToDetails: "الانتقال إلى التفاصيل والرد",
+    scrollHint: "مرّر لتكمل الحكاية",
+    addToCalendar: "أضِف إلى التقويم",
+    calendarTitle: "خطوبة جهاد وياسر",
+    calendarProvisional: "الموعد مبدئي وقد يتغيّر.",
+    calendarInvite: "دعوتك: {url}",
+    shortY: "ياسر في كلمة",
+    shortJ: "جهاد في كلمة",
+    joining: "الحضور: {names}",
   },
   en: {
     pageTitle: "When Struggle Met Ease | J & Y",
@@ -136,6 +146,16 @@ export const copy = {
     invalidBody: "Please make sure you opened the full link as you received it. If the problem continues, contact the person who sent you the invitation.",
     loadError: "We couldn't load the invitation. Please check your connection and reload the page.",
     retry: "Try again",
+    coverDate: "Friday, 22 January 2027",
+    skipToDetails: "Skip to details and reply",
+    scrollHint: "Scroll to continue the story",
+    addToCalendar: "Add to calendar",
+    calendarTitle: "Jihad & Yasser's engagement",
+    calendarProvisional: "The time is provisional and may change.",
+    calendarInvite: "Your invitation: {url}",
+    shortY: "Yasser in one word",
+    shortJ: "Jihad in one word",
+    joining: "Joining: {names}",
   },
 } satisfies Record<Lang, Record<string, string>>;
 
@@ -149,6 +169,11 @@ const ARABIC_DIGITS = "٠١٢٣٤٥٦٧٨٩";
 export function digits(lang: Lang, value: string | number): string {
   const s = String(value);
   return lang === "ar" ? s.replace(/\d/g, (d) => ARABIC_DIGITS[Number(d)]) : s;
+}
+
+/** "نور، ليلى" / "Nour, Layla" */
+export function listNames(lang: Lang, names: string[]): string {
+  return names.join(lang === "ar" ? "، " : ", ");
 }
 
 export function formatTime(lang: Lang, hhmm: string): string {
@@ -168,9 +193,6 @@ export function formatDate(lang: Lang, ymd: string): string {
   return `${digits(lang, d)} ${MONTHS[lang][m - 1]}`;
 }
 
-export function timeLine(lang: Lang, c: PublicEventConfig): string {
-  return c.timeIsFinal ? formatTime(lang, c.startTime) : `${formatTime(lang, c.startTime)} ${t(lang, "provisional")}`;
-}
 
 export function venueLine(lang: Lang, c: PublicEventConfig): string {
   const venue = lang === "ar" ? c.venueAr ?? c.venueEn : c.venueEn ?? c.venueAr;

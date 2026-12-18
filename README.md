@@ -85,13 +85,8 @@ If Playwright's own Chromium isn't installed, point it at another copy with
 The browser tests run in Chromium. **Before sending, also check on a real iPhone (Safari)** and an
 Android phone: open a test link, scroll the whole story, reply, edit the reply and switch language.
 
-## Copy still to approve
+## Copy
 
-These strings are not in the brief and are marked `// NEW` in `src/invite/i18n.ts`:
-
-- The map link and the "reply by" line.
-- "Sending…".
-- The "I'll be attending" switch and its hint.
-- Form errors, the invalid-link screen and the load-error message.
-
-The WhatsApp message in `src/admin/exports.ts` is also new.
+All guest-page wording comes from the brief, or was added during the build and approved by the
+couple on 18 December 2026. That includes the WhatsApp message in `src/admin/exports.ts`.
+The text lives in `src/invite/i18n.ts`. New strings need their review before launch.

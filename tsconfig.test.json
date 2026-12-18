@@ -1,5 +1,5 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": { "types": ["node"], "lib": ["ES2023", "DOM"] },
-  "include": ["tests", "playwright.config.ts", "vite.config.ts", "vitest.config.ts", "src/shared", "src/admin/exports.ts", "src/admin/xlsx.ts", "src/server/tokens.ts"]
+  "include": ["tests", "playwright.config.ts", "vite.config.ts", "vitest.config.ts", "src/shared", "src/admin/exports.ts", "src/admin/xlsx.ts", "src/server/tokens.ts", "src/invite/calendar.ts", "src/invite/i18n.ts"]
 }

@@ -32,6 +32,7 @@
       <p class="eyebrow" data-i18n="invitation">دعوة خاصة إلى</p>
       <h1 id="welcome"><span class="name-placeholder" aria-hidden="true"></span></h1>
       <p class="cover-sub" data-i18n="coverSub">لنا حكاية نودّ أن نشارككم إياها</p>
+      <p class="cover-date" data-i18n="coverDate">الجمعة ٢٢ يناير ٢٠٢٧</p>
       <button class="envelope" id="open" type="button" aria-label="افتح الدعوة">
         <span class="envelope-back"></span>
         <span class="letter"><span class="mark" data-art="a5"></span></span>
@@ -40,6 +41,7 @@
         <span class="seal"><span class="mark mark-light" data-art="a5-mono"></span></span>
       </button>
       <button class="open-cta" id="openText" type="button"><span data-i18n="open">افتح الدعوة</span><span class="arrow" aria-hidden="true">↓</span></button>
+      <a class="skip-details" id="skipDetails" href="#invitation" data-i18n="skipToDetails" hidden>الانتقال إلى التفاصيل والرد</a>
     </div>
   </section>
 
@@ -110,7 +112,7 @@
       <p class="eyebrow" data-i18n="celebration">فرحة خطوبتنا</p>
       <h2 id="inviteHeading" data-i18n="invite">وبكل الحب، يسعدنا أن تشاركونا فرحة خطوبتنا.</h2>
       <div class="event-details">
-        <div class="event-date"><span data-i18n="friday">الجمعة</span><strong lang="en">22</strong><span data-i18n="month">يناير ٢٠٢٧</span></div>
+        <div class="event-date"><span data-i18n="friday">الجمعة</span><strong id="eventDay">٢٢</strong><span data-i18n="month">يناير ٢٠٢٧</span></div>
         <div class="event-info">
           <p id="eventTime">٣:٠٠ مساءً (موعد مبدئي)</p>
           <p id="eventVenue">المكان سيُعلن لاحقًا</p>
@@ -118,7 +120,10 @@
         </div>
       </div>
       <p class="reply-by" id="replyBy" hidden></p>
-      <a class="primary" href="#rsvp" data-i18n="rsvpCta">أخبرونا إن كنتم ستشاركوننا</a>
+      <div class="event-actions">
+        <a class="primary" href="#rsvp" data-i18n="rsvpCta">أخبرونا إن كنتم ستشاركوننا</a>
+        <button class="secondary calendar" type="button" data-calendar><span class="calendar-icon" aria-hidden="true">＋</span> <span data-i18n="addToCalendar">أضِف إلى التقويم</span></button>
+      </div>
     </div>
   </section>
 
@@ -138,6 +143,10 @@
             <h3 data-i18n="surprise">لدينا مفاجأة لكم!</h3>
             <p data-i18n="surpriseIntro"></p>
             <p data-i18n="surprisePrompt"></p>
+            <ol class="questions">
+              <li data-i18n="qY"></li>
+              <li data-i18n="qJ"></li>
+            </ol>
           </div>
           <div id="people"></div>
           <button class="add" id="add" type="button"><span aria-hidden="true">＋</span> <span data-i18n="add">إضافة شخص آخر</span></button>
@@ -151,8 +160,12 @@
         <div class="confirm-icon" aria-hidden="true">✓</div>
         <h3 data-i18n="thankYou">شكرًا من قلوبنا!</h3>
         <p id="confirmationMessage"></p>
+        <p class="confirm-names" id="confirmationNames"></p>
         <p class="confirm-count" id="confirmationCount"></p>
-        <button class="secondary" type="button" id="edit" data-i18n="edit">تعديل الرد</button>
+        <div class="confirm-actions">
+          <button class="primary calendar" type="button" id="confirmCalendar" data-calendar><span class="calendar-icon" aria-hidden="true">＋</span> <span data-i18n="addToCalendar">أضِف إلى التقويم</span></button>
+          <button class="secondary" type="button" id="edit" data-i18n="edit">تعديل الرد</button>
+        </div>
       </div>
     </div>
   </section>
