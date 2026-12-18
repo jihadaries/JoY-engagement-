@@ -7,7 +7,7 @@ import type { Lang, PublicEventConfig } from "../shared/types";
 import { loadInvite, tokenFromLocation } from "./api";
 import { injectArt } from "./art";
 import { downloadIcs } from "./calendar";
-import { digits, formatDate, formatTime, t, venueLine, type CopyKey } from "./i18n";
+import { digits, formatDate, formatTime, t, tagline, venueLine, type CopyKey } from "./i18n";
 import { createProgress } from "./progress";
 import { createRsvp, type RsvpController } from "./rsvp";
 import { createStory, type StoryEngine } from "./scroll";
@@ -38,9 +38,21 @@ function applyLanguage() {
   $(".brand").setAttribute("aria-label", t(lang, "names"));
   $(".botanical-signature").setAttribute("aria-label", t(lang, "names"));
   if (displayName) $("#welcome").textContent = displayName;
+  renderTagline();
   renderEvent();
   rsvp?.render(lang);
   story?.remeasure();
+}
+
+// The story animates these two line elements, so only their contents are replaced.
+function renderTagline() {
+  document.querySelectorAll<HTMLElement>(".tagline-line").forEach((line, i) => {
+    const [before, word, after] = tagline[lang][i];
+    const name = document.createElement("span");
+    name.className = i === 0 ? "tg-jihad" : "tg-yusr";
+    name.textContent = word;
+    line.replaceChildren(before, name, after);
+  });
 }
 
 function renderEvent() {

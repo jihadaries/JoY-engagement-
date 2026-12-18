@@ -71,6 +71,11 @@ The differences:
 - There's no organizer view, and a "private prototype" badge and note are shown.
 
 `docs/` is generated: don't edit it by hand. Rebuild it and commit after changing the guest page.
+
+To compare a new version with the current demo before replacing it, `npm run build:preview` builds
+it into `docs/preview/`, served at https://jihadaries.github.io/JoY-engagement-/preview/ next to the
+current one. Once the couple approves it, `npm run build:pages` rebuilds the main demo from the
+new code and removes the preview.
 GitHub Pages is public, so never put real guest data in the demo.
 
 ## Tests

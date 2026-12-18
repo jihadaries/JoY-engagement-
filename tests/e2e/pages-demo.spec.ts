@@ -37,3 +37,28 @@ test("GitHub Pages demo works offline from the server, with sample guests only",
 
   expect(requests.filter((u) => !u.startsWith(DEMO))).toEqual([]);
 });
+
+test("the preview of the new story sits beside the demo, and stays offline", async ({ page }) => {
+  const requests: string[] = [];
+  const errors: string[] = [];
+  page.on("request", (r) => requests.push(r.url()));
+  page.on("pageerror", (e) => errors.push(e.message));
+
+  await page.goto(`${DEMO}preview/`);
+  await page.waitForSelector("body:not(.is-loading)");
+  await expect(page.locator("#welcome")).toHaveText("نور");
+  await noHorizontalOverflow(page);
+  // Scroll through the story: the monogram forms and the tagline appears under it.
+  const story = await page.locator("#story").boundingBox();
+  for (let y = 0; y <= story!.height; y += 300) {
+    await page.evaluate((top) => window.scrollTo(0, top), story!.y + y);
+    await page.waitForTimeout(30);
+  }
+  await page.locator(".last-chapter .tagline").scrollIntoViewIfNeeded();
+  await expect(page.locator(".tagline-line").first()).toHaveCSS("opacity", "1");
+  await expect(page.locator(".last-chapter .tagline")).toContainText("ومعها يكتملُ اليُسر");
+  await expect(page.locator("#eventVenue")).toHaveText("قاعة ماجيك");
+
+  expect(errors).toEqual([]);
+  expect(requests.filter((u) => !u.startsWith(DEMO))).toEqual([]);
+});

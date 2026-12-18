@@ -43,7 +43,6 @@ export const copy = {
     submitting: "جارٍ الإرسال…",
     thankYou: "شكرًا من قلوبنا!",
     edit: "تعديل الرد",
-    tagline: "معه يهونُ الجهاد، ومعها يكتملُ اليُسر.",
     names: "جهاد وياسر",
     person: "بياناتك",
     guest: "شخص آخر",
@@ -120,7 +119,6 @@ export const copy = {
     submitting: "Sending…",
     thankYou: "Thank you from our hearts!",
     edit: "Edit response",
-    tagline: "With him, the struggle softens. With her, ease becomes complete.",
     names: "Jihad & Yasser",
     person: "Your details",
     guest: "Additional person",
@@ -160,6 +158,21 @@ export const copy = {
 } satisfies Record<Lang, Record<string, string>>;
 
 export type CopyKey = keyof (typeof copy)["ar"];
+
+/**
+ * The tagline, in two lines. The middle part of each line is the word that echoes a name
+ * (Jihad, Yusr/Yasser): it is shown in that person's vine colour.
+ */
+export const tagline: Record<Lang, [string, string, string][]> = {
+  ar: [
+    ["معه يهونُ ", "الجهاد", "،"],
+    ["ومعها يكتملُ ", "اليُسر", "."],
+  ],
+  en: [
+    ["With him, the ", "struggle", " softens."],
+    ["With her, ", "ease", " becomes complete."],
+  ],
+};
 
 export function t(lang: Lang, key: CopyKey, vars: Record<string, string | number> = {}): string {
   return copy[lang][key].replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ""));
