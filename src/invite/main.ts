@@ -21,6 +21,7 @@ let displayName = "";
 let event: PublicEventConfig | null = null;
 let rsvp: RsvpController | null = null;
 let story: StoryEngine | null = null;
+let progress: { update: () => void } | null = null;
 
 function applyLanguage() {
   const html = document.documentElement;
@@ -43,6 +44,23 @@ function applyLanguage() {
   renderEvent();
   rsvp?.render(lang);
   story?.remeasure();
+  fitEnvelope();
+  progress?.update();
+}
+
+// The whole envelope should be on screen when the page opens, under the name, date and hint,
+// whatever the phone and however long the guest's name. So it takes the height left over,
+// between a floor that keeps it recognisable and its usual size.
+let fittedWidth = 0;
+function fitEnvelope() {
+  const cover = $("#cover");
+  const envelope = $("#open");
+  const style = getComputedStyle(cover);
+  const others = $(".cover-inner").offsetHeight - envelope.offsetHeight;
+  const room = innerHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) - others;
+  const usual = Math.min(document.documentElement.clientWidth * 0.49, 225);
+  cover.style.setProperty("--env-h", `${Math.round(Math.max(118, Math.min(usual, room)))}px`);
+  fittedWidth = document.documentElement.clientWidth;
 }
 
 // The story animates these two line elements, so only their contents are replaced.
@@ -68,7 +86,15 @@ function renderEvent() {
     note.textContent = t(lang, "provisional");
     time.append(note);
   }
-  $("#eventVenue").textContent = venueLine(lang, event);
+  // The venue's first comma starts a second line: «قاعة ماجيك» / «دار ضباط المهندسين بحلوان».
+  const venue = venueLine(lang, event).match(/^([^،,]+)[،,]\s*(.+)$/) ?? [null, venueLine(lang, event)];
+  $("#eventVenue").replaceChildren(
+    ...venue.slice(1).filter(Boolean).map((part) => {
+      const line = document.createElement("span");
+      line.textContent = part!;
+      return line;
+    }),
+  );
   const map = $("#eventMap");
   map.hidden = !event.mapUrl;
   if (event.mapUrl) $<HTMLAnchorElement>("#eventMapLink").href = event.mapUrl;
@@ -98,6 +124,7 @@ function openInvitation() {
     return;
   }
   envelope.classList.add("opened");
+  $("#cover").classList.add("is-opened");
   rememberOpened();
   goToStory(1100);
 }
@@ -163,7 +190,12 @@ async function boot() {
   document.body.classList.remove("is-loading");
   rsvp = createRsvp({ token, displayName, existing: data.rsvp, getLang: () => lang });
   story = createStory($("#story"));
-  createProgress();
+  progress = createProgress();
+  // Phones change height as their toolbars show and hide; only a new width re-fits the envelope.
+  addEventListener("resize", () => {
+    if (document.documentElement.clientWidth !== fittedWidth) fitEnvelope();
+  });
+  void document.fonts?.ready.then(fitEnvelope);
   $("#skipDetails").hidden = !openedBefore();
   new IntersectionObserver((entries, obs) => {
     if (entries.some((e) => e.isIntersecting)) {

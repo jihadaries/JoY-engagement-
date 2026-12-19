@@ -32,7 +32,7 @@ export const SEED_GUESTS = [
 const q = (v) => (v === null ? "NULL" : `'${String(v).replace(/'/g, "''")}'`);
 const now = new Date().toISOString();
 let sql = "DELETE FROM attendee; DELETE FROM rsvp; DELETE FROM rsvp_audit; DELETE FROM invitation; DELETE FROM rate_limit;\n";
-sql += "UPDATE event_config SET start_time='15:00', time_is_final=0, venue_ar=NULL, venue_en=NULL, venue_is_final=0, map_url=NULL, rsvp_deadline='2027-01-15' WHERE id=1;\n";
+sql += "UPDATE event_config SET start_time='15:00', time_is_final=1, venue_ar=NULL, venue_en=NULL, venue_is_final=0, map_url=NULL, rsvp_deadline='2027-01-15' WHERE id=1;\n";
 for (const g of SEED_GUESTS) {
   const { hash, enc } = await tokenColumns(g.token);
   sql += `INSERT INTO invitation (id, token_hash, token_enc, display_name, preferred_language, host_side, household, phone, notes, status, created_at, updated_at) VALUES (${q(g.id)}, ${q(hash)}, ${q(enc)}, ${q(g.name)}, ${q(g.lang)}, ${q(g.side)}, ${q(g.household)}, NULL, NULL, 'active', ${q(now)}, ${q(now)});\n`;

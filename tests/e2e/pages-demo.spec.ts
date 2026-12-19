@@ -57,7 +57,11 @@ test("the preview of the new story sits beside the demo, and stays offline", asy
   await page.locator(".last-chapter .tagline").scrollIntoViewIfNeeded();
   await expect(page.locator(".tagline-line").first()).toHaveCSS("opacity", "1");
   await expect(page.locator(".last-chapter .tagline")).toContainText("ومعها يكتملُ اليُسر");
-  await expect(page.locator("#eventVenue")).toHaveText("قاعة ماجيك");
+  // The venue's two lines, and the progress vine that has grown to the end with all its leaves.
+  await expect(page.locator("#eventVenue span")).toHaveText(["قاعة ماجيك", "دار ضباط المهندسين بحلوان"]);
+  await expect(page.locator("#eventTime")).toHaveText("٣:٠٠ مساءً");
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect.poll(() => page.locator(".vine-progress .is-open").count()).toBe(14);
 
   expect(errors).toEqual([]);
   expect(requests.filter((u) => !u.startsWith(DEMO))).toEqual([]);

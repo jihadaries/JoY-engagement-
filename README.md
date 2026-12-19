@@ -97,3 +97,5 @@ Android phone: open a test link, scroll the whole story, reply, edit the reply a
 All guest-page wording comes from the brief, or was added during the build and approved by the
 couple on 18 December 2026. That includes the WhatsApp message in `src/admin/exports.ts`.
 The text lives in `src/invite/i18n.ts`. New strings need their review before launch.
+On 18 December 2026 the couple rewrote the story lines for Jihad and Yasser, the invitation line,
+the tagline's English and the reply wording ("confirm"); those are their own words.
