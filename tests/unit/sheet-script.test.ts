@@ -51,11 +51,35 @@ describe("setting up", () => {
   });
 
   it("creates the tabs, the columns and the settings", () => {
-    expect(fake.book.getSheets().map((s) => s.getName())).toEqual(["Guests", "Settings", "Attending", "Summary", "Log"]);
+    expect(fake.book.getSheets().map((s) => s.getName())).toEqual(["Guests", "Settings", "Attending", "Words", "Summary", "Log"]);
     expect(header().slice(0, 3)).toEqual(["Name", "Language", "Phone"]);
     const settings = fake.book.getSheetByName("Settings")!.table();
     expect(settings).toContainEqual(["Reply by", "2027-01-15"]);
     expect(settings).toContainEqual(["Time is final", true]);
+  });
+
+  it("gives every guest an ID with their link, and never changes it", () => {
+    expect([2, 3, 4, 5].map((r) => cell(r, "Guest ID"))).toEqual(["G001", "G002", "G003", "G004"]);
+    addGuest(6, "ليلى");
+    gs.createLinks();
+    expect(cell(6, "Guest ID")).toBe("G005");
+    fake.select(guestsTab(), [2]);
+    gs.newLinkForSelection();
+    expect(cell(2, "Guest ID")).toBe("G001");
+  });
+
+  it("upgrades a sheet set up before guest IDs and the single word", () => {
+    // As the first version of the script left it: two word columns, no Guest ID or Words.
+    guestsTab().getRange(1, col("Guest ID")).setValue("Words for Yasser");
+    guestsTab().getRange(1, col("Words")).setValue("Words for Jihad");
+    for (const r of [2, 3, 4, 5]) guestsTab().getRange(r, col("Words for Yasser")).setValue("");
+    expect(gs.post({ action: "invite", token: tokenOf(2) })).toEqual({ ok: false, error: "server" });
+    gs.setUpSheet();
+    expect(header()).toContain("Guest ID");
+    expect(header()).toContain("Words");
+    gs.createLinks();
+    expect(cell(2, "Guest ID")).toBe("G001");
+    expect(gs.post({ action: "invite", token: tokenOf(2) }).ok).toBe(true);
   });
 
   it("running it again changes nothing that is there", () => {
@@ -99,19 +123,26 @@ describe("the guest page's requests", () => {
     expect(gs.doGet().getContent()).not.toContain("نور");
   });
 
-  it("saves a reply into the sheet, the Attending tab, the Summary and the Log", () => {
-    const res = gs.post(yes(tokenOf(3), [{ attending: true, wordForYasser: " Kind ", wordForJihad: "Brilliant" }, { name: "Sam", wordForJihad: "Fun" }]));
+  it("saves a reply into the sheet, the Attending and Words tabs, the Summary and the Log", () => {
+    const res = gs.post(yes(tokenOf(3), [{ attending: true, word: " جزيرة " }, { name: "Sam", word: "يمامة" }]));
     expect(res.ok).toBe(true);
     expect(res.data.rsvp).toMatchObject({ attendance: "yes", version: 1 });
     expect(res.data.rsvp.requestId).toBeUndefined();
     expect(cell(3, "Status")).toBe("Attending");
     expect(cell(3, "People coming")).toBe(2);
     expect(cell(3, "Who's coming")).toBe("Alex, Sam");
-    expect(cell(3, "Words for Jihad")).toBe("Alex: Brilliant · Sam: Fun");
+    expect(cell(3, "Words")).toBe("Alex: جزيرة · Sam: يمامة");
     const attending = fake.book.getSheetByName("Attending")!.table();
-    expect(attending.slice(1).map((r: unknown[]) => r.slice(0, 3))).toEqual([
-      ["Alex", "Alex", "Yes"],
-      ["Sam", "Alex", "No"],
+    expect(attending.slice(1).map((r: unknown[]) => r.slice(0, 4))).toEqual([
+      ["G002", "Alex", "Alex", "Yes"],
+      ["G002-2", "Sam", "Alex", "No"],
+    ]);
+    // The Words tab is the export: Guest ID, name, household, word, RSVP status, when.
+    const words = fake.book.getSheetByName("Words")!.table();
+    expect(words[0]).toEqual(["Guest ID", "Guest name", "Household", "Submitted word", "RSVP status", "Submitted at"]);
+    expect(words.slice(1).map((r: unknown[]) => r.slice(0, 5))).toEqual([
+      ["G002", "Alex", "", "جزيرة", "Attending"],
+      ["G002-2", "Sam", "", "يمامة", "Attending"],
     ]);
     expect(fake.book.getSheetByName("Summary")!.table()).toContainEqual(["People coming", 2]);
     expect(fake.book.getSheetByName("Log")!.table().at(-1)!.slice(1)).toEqual(["Alex", "Replied", "Attending, 2 people"]);
@@ -120,13 +151,14 @@ describe("the guest page's requests", () => {
   });
 
   it("keeps what guests type as plain text, never a formula", () => {
-    gs.post(yes(tokenOf(3), [{ attending: true, wordForYasser: "=IMPORTXML(1)" }, { name: "=HYPERLINK(\"x\")" }]));
+    expect(gs.post(yes(tokenOf(3), [{ attending: true, word: "=IMPORTXML(1)" }])).error).toBe("invalid");
+    gs.post(yes(tokenOf(3), [{ attending: true }, { name: "=HYPERLINK(\"x\")" }]));
     const range = guestsTab().getRange(3, col("Who's coming"));
     expect(range.getFormulas()[0][0]).toBe("");
     expect(range.getValue()).toBe('Alex, =HYPERLINK("x")');
     const attending = fake.book.getSheetByName("Attending")!;
-    expect(attending.getRange(3, 1).getValue()).toBe('=HYPERLINK("x")');
-    expect(attending.getRange(3, 1).getFormulas()[0][0]).toBe("");
+    expect(attending.getRange(3, 2).getValue()).toBe('=HYPERLINK("x")');
+    expect(attending.getRange(3, 2).getFormulas()[0][0]).toBe("");
   });
 
   it("retries are idempotent, stale edits conflict, and checks run on the server", () => {

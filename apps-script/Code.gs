@@ -12,7 +12,8 @@ var JY = (function(exports) {
 	// src/shared/rsvp.ts
 	var LIMITS = {
 		nameMax: 80,
-		wordMax: 40,
+		/** The surprise word, in characters (diacritics included). */
+		wordMax: 20,
 		peopleMax: 20
 	};
 	var STRIP = /[\u0000-\u001F\u007F-\u009F\u200E\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g;
@@ -64,8 +65,7 @@ var JY = (function(exports) {
 			name: primaryName,
 			isPrimary: true,
 			attending: primaryAttending,
-			wordForYasser: primaryAttending ? optionalWord(first.wordForYasser, "0.wordForYasser", fieldErrors) : null,
-			wordForJihad: primaryAttending ? optionalWord(first.wordForJihad, "0.wordForJihad", fieldErrors) : null
+			word: primaryAttending ? optionalWord(first.word, "0.word", fieldErrors) : null
 		});
 		list.slice(1).forEach((item, i) => {
 			const index = i + 1;
@@ -77,8 +77,7 @@ var JY = (function(exports) {
 				name,
 				isPrimary: false,
 				attending: true,
-				wordForYasser: optionalWord(p.wordForYasser, `${index}.wordForYasser`, fieldErrors),
-				wordForJihad: optionalWord(p.wordForJihad, `${index}.wordForJihad`, fieldErrors)
+				word: optionalWord(p.word, `${index}.word`, fieldErrors)
 			});
 		});
 		if (Object.keys(fieldErrors).length) return {
@@ -100,10 +99,46 @@ var JY = (function(exports) {
 		};
 	}
 	function optionalWord(value, key, errors) {
-		const word = cleanText(value);
-		if (!word) return null;
-		if (textLength(word) > LIMITS.wordMax) errors[key] = "word_too_long";
-		return word;
+		const checked = checkWord(value);
+		if (!checked.ok) errors[key] = checked.error;
+		return checked.ok ? checked.word : null;
+	}
+	var ARABIC_LETTER = "ء-غف-ي";
+	var ARABIC_WORD = new RegExp(`^[${ARABIC_LETTER}][${ARABIC_LETTER}ً-ٰٕ]*$`);
+	var LOOKALIKES = {
+		"ی": "ي",
+		"ک": "ك"
+	};
+	/**
+	* The surprise word: exactly one word of Arabic letters (diacritics allowed), starting with ج or ي,
+	* at most 20 characters. Empty is allowed (the word is optional): `{ ok: true, word: null }`.
+	*/
+	function checkWord(input) {
+		const word = cleanText(input).replace(/[\u06CC\u06A9]/g, (c) => LOOKALIKES[c]);
+		if (!word) return {
+			ok: true,
+			word: null
+		};
+		if (/\s/.test(word)) return {
+			ok: false,
+			error: "word_multiple"
+		};
+		if (!ARABIC_WORD.test(word)) return {
+			ok: false,
+			error: "word_not_arabic"
+		};
+		if (word[0] !== "ج" && word[0] !== "ي") return {
+			ok: false,
+			error: "word_letter"
+		};
+		if (textLength(word) > LIMITS.wordMax) return {
+			ok: false,
+			error: "word_too_long"
+		};
+		return {
+			ok: true,
+			word
+		};
 	}
 	/** Number of people actually coming. Declines and non-attending representatives count as zero. */
 	function headcount(rsvp) {
@@ -254,6 +289,11 @@ var JY = (function(exports) {
 			fill: true,
 			note: "Optional, private notes. Guests never see them."
 		},
+		id: {
+			header: "Guest ID",
+			fill: false,
+			note: "A short ID for each guest, given with their first link and never changed."
+		},
 		link: {
 			header: "Link",
 			fill: false,
@@ -279,15 +319,10 @@ var JY = (function(exports) {
 			fill: false,
 			note: "Everyone this guest said is coming."
 		},
-		wordsYasser: {
-			header: "Words for Yasser",
+		words: {
+			header: "Words",
 			fill: false,
-			note: "One word per person, for the surprise."
-		},
-		wordsJihad: {
-			header: "Words for Jihad",
-			fill: false,
-			note: "One word per person, for the surprise."
+			note: "Each person's surprise word (starting with ج or ي)."
 		},
 		repliedAt: {
 			header: "Replied at",
@@ -313,20 +348,20 @@ var JY = (function(exports) {
 	var GUEST_KEYS = Object.keys(GUEST_COLUMNS);
 	/** Columns written by the script, never by hand. */
 	var AUTO_KEYS = [
+		"id",
 		"link",
 		"whatsapp",
 		"status",
 		"coming",
 		"who",
-		"wordsYasser",
-		"wordsJihad",
+		"words",
 		"repliedAt",
 		"check",
 		"token",
 		"reply"
 	];
-	/** The automatic columns rewritten on every refresh (the link code and reply are written on their own). */
-	var DERIVED_KEYS = AUTO_KEYS.filter((k) => k !== "token" && k !== "reply");
+	/** The automatic columns rewritten on every refresh (the ID, link code and reply are written on their own). */
+	var DERIVED_KEYS = AUTO_KEYS.filter((k) => k !== "id" && k !== "token" && k !== "reply");
 	/** Map each column to its position (0-based) from the header row. Returns the missing headers, if any. */
 	function findColumns(headers) {
 		const norm = headers.map((h) => cleanText(String(h !== null && h !== void 0 ? h : "")).toLowerCase());
@@ -352,6 +387,12 @@ var JY = (function(exports) {
 		try {
 			const r = JSON.parse(raw);
 			if (r.attendance !== "yes" && r.attendance !== "no" || !Array.isArray(r.attendees) || typeof r.version !== "number") return null;
+			r.attendees = r.attendees.map((a) => ({
+				name: a.name,
+				isPrimary: a.isPrimary,
+				attending: a.attending,
+				word: typeof a.word === "string" ? a.word : null
+			}));
 			return r;
 		} catch {
 			return null;
@@ -364,8 +405,10 @@ var JY = (function(exports) {
 			const name = text(r[cols.name]);
 			if (!name) return;
 			const token = text(r[cols.token]);
+			const id = text(r[cols.id]);
 			out.push({
 				row: firstRow + i,
+				id: GUEST_ID.test(id) ? id : null,
 				name,
 				language: parseLanguage(r[cols.language]),
 				phone: normalizePhone(r[cols.phone]),
@@ -377,6 +420,14 @@ var JY = (function(exports) {
 		});
 		return out;
 	}
+	var GUEST_ID = /^G\d{3,}$/;
+	/** The next unused guest IDs, after the highest one in the sheet: G001, G002… */
+	function nextGuestIds(guests, count) {
+		const top = Math.max(0, ...guests.map((g) => g.id ? Number(g.id.slice(1)) : 0));
+		return Array.from({ length: count }, (_, i) => `G${String(top + i + 1).padStart(3, "0")}`);
+	}
+	/** Each person's ID: the invitation's, then -2, -3… for the people the guest added. */
+	var personId = (guest, index) => guest.id ? index === 0 ? guest.id : `${guest.id}-${index + 1}` : "";
 	var B64URL = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 	/**
 	* A link code from random hex digits (at least 33): 22 base64url characters, 132 random bits.
@@ -606,7 +657,7 @@ var JY = (function(exports) {
 		const link = guest.token ? linkFor(address, guest.token) : "";
 		const r = guest.reply;
 		const coming = (r === null || r === void 0 ? void 0 : r.attendance) === "yes" ? r.attendees.filter((a) => a.attending) : [];
-		const words = (pick) => safeText(coming.filter((a) => pick(a)).map((a) => `${a.name}: ${pick(a)}`).join(" · "));
+		const words = safeText(coming.filter((a) => a.word).map((a) => `${a.name}: ${a.word}`).join(" · "));
 		return {
 			link,
 			whatsapp: link ? `=HYPERLINK("${whatsappUrl({
@@ -618,8 +669,7 @@ var JY = (function(exports) {
 			status: !guest.token ? "No link yet" : !r ? "Waiting" : r.attendance === "yes" ? "Attending" : "Declined",
 			coming: r ? headcount(r) : "",
 			who: safeText(coming.map((a) => a.name).join(", ") + ((r === null || r === void 0 ? void 0 : r.attendance) === "yes" && !((_r$attendees$ = r.attendees[0]) === null || _r$attendees$ === void 0 ? void 0 : _r$attendees$.attending) ? (coming.length ? " " : "") + "(not coming themselves)" : "")),
-			wordsYasser: words((a) => a.wordForYasser),
-			wordsJihad: words((a) => a.wordForJihad),
+			words,
 			repliedAt: r ? format(r.updatedAt) : "",
 			check: (_checks$get = checks.get(guest.row)) !== null && _checks$get !== void 0 ? _checks$get : ""
 		};
@@ -646,35 +696,63 @@ var JY = (function(exports) {
 		return new Map([...notes].map(([row, list]) => [row, safeText([...new Set(list)].join("; "))]));
 	}
 	var ATTENDING_HEADERS = [
+		"Guest ID",
 		"Person",
 		"Invited guest",
 		"Main guest?",
 		"Household",
 		"Side",
-		"Word for Yasser",
-		"Word for Jihad",
+		"Word",
 		"Replied at"
 	];
-	/** One row per person coming: the guest list for the day, the meal count and the surprise's words. */
+	/** One row per person coming: the guest list for the day, the meal count and the surprise words. */
 	function attendingRows(guests, format) {
 		const rows = [];
 		for (const g of guests) {
 			var _g$reply;
 			if (!g.token || ((_g$reply = g.reply) === null || _g$reply === void 0 ? void 0 : _g$reply.attendance) !== "yes") continue;
-			for (const a of g.reply.attendees) {
-				var _g$household, _a$wordForYasser, _a$wordForJihad;
-				if (!a.attending) continue;
+			g.reply.attendees.forEach((a, i) => {
+				var _g$household, _a$word;
+				if (!a.attending) return;
 				rows.push([
+					personId(g, i),
 					safeText(a.name),
 					safeText(g.name),
 					a.isPrimary ? "Yes" : "No",
 					safeText((_g$household = g.household) !== null && _g$household !== void 0 ? _g$household : ""),
 					SIDE_LABEL[g.side],
-					safeText((_a$wordForYasser = a.wordForYasser) !== null && _a$wordForYasser !== void 0 ? _a$wordForYasser : ""),
-					safeText((_a$wordForJihad = a.wordForJihad) !== null && _a$wordForJihad !== void 0 ? _a$wordForJihad : ""),
+					safeText((_a$word = a.word) !== null && _a$word !== void 0 ? _a$word : ""),
 					format(g.reply.updatedAt)
 				]);
-			}
+			});
+		}
+		return rows;
+	}
+	var WORDS_HEADERS = [
+		"Guest ID",
+		"Guest name",
+		"Household",
+		"Submitted word",
+		"RSVP status",
+		"Submitted at"
+	];
+	/** The surprise words, one row per person who gave one: the tab to download as CSV. */
+	function wordRows(guests, format) {
+		const rows = [];
+		for (const g of guests) {
+			const r = g.reply;
+			if (!g.token || (r === null || r === void 0 ? void 0 : r.attendance) !== "yes") continue;
+			r.attendees.forEach((a, i) => {
+				var _g$household2;
+				if (a.attending && a.word) rows.push([
+					personId(g, i),
+					safeText(a.name),
+					safeText((_g$household2 = g.household) !== null && _g$household2 !== void 0 ? _g$household2 : ""),
+					safeText(a.word),
+					"Attending",
+					format(r.updatedAt)
+				]);
+			});
 		}
 		return rows;
 	}
@@ -713,6 +791,7 @@ var JY = (function(exports) {
 	var TAB = {
 		guests: "Guests",
 		attending: "Attending",
+		words: "Words",
 		summary: "Summary",
 		settings: "Settings",
 		log: "Log"
@@ -768,13 +847,19 @@ var JY = (function(exports) {
 				sheet.getRange(2, columns[key] + 1, column.length, 1).setValues(column);
 			}
 		}
-		const attending = tab(TAB.attending);
-		const people = attendingRows(guests, cairo);
-		if (attending.getLastRow() > 1) attending.getRange(2, 1, attending.getLastRow() - 1, ATTENDING_HEADERS.length).clearContent();
-		attending.getRange(1, 1, 1, ATTENDING_HEADERS.length).setValues([ATTENDING_HEADERS]);
-		if (people.length) attending.getRange(2, 1, people.length, ATTENDING_HEADERS.length).setValues(people);
+		writeList(TAB.attending, ATTENDING_HEADERS, attendingRows(guests, cairo));
+		writeList(TAB.words, WORDS_HEADERS, wordRows(guests, cairo));
 		const summary = summaryRows(guests, cairo((/* @__PURE__ */ new Date()).toISOString()));
 		tab(TAB.summary).getRange(1, 1, summary.length, 2).setValues(summary);
+	}
+	/** Replace a list tab's header and rows. */
+	function writeList(name, headers, rows) {
+		const sheet = tab(name);
+		const width = Math.max(headers.length, sheet.getLastColumn());
+		if (sheet.getLastRow() > 1) sheet.getRange(2, 1, sheet.getLastRow() - 1, width).clearContent();
+		if (sheet.getLastColumn() > headers.length) sheet.getRange(1, headers.length + 1, 1, sheet.getLastColumn() - headers.length).clearContent();
+		sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+		if (rows.length) sheet.getRange(2, 1, rows.length, headers.length).setValues(rows);
 	}
 	function tab(name) {
 		var _book$getSheetByName;
@@ -915,6 +1000,11 @@ var JY = (function(exports) {
 			const table = guestTable();
 			const settings = readSettings();
 			const taken = new Set(table.guests.map((g) => g.token).filter((t) => !!t));
+			const unnumbered = table.guests.filter((g) => !g.id);
+			nextGuestIds(table.guests, unnumbered.length).forEach((id, i) => {
+				unnumbered[i].id = id;
+				table.sheet.getRange(unnumbered[i].row, table.columns.id + 1).setValue(id);
+			});
 			let made = 0;
 			for (const g of table.guests) {
 				if (g.token) continue;
@@ -971,9 +1061,11 @@ var JY = (function(exports) {
 			}
 			setUpGuests(guests);
 			setUpSettings(tab(TAB.settings));
-			const attending = tab(TAB.attending);
-			attending.getRange(1, 1, 1, ATTENDING_HEADERS.length).setValues([ATTENDING_HEADERS]).setFontWeight("bold");
-			attending.setFrozenRows(1);
+			for (const [name, headers] of [[TAB.attending, ATTENDING_HEADERS], [TAB.words, WORDS_HEADERS]]) {
+				const list = tab(name);
+				list.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight("bold");
+				list.setFrozenRows(1);
+			}
 			tab(TAB.summary).setColumnWidth(1, 180);
 			const log = tab(TAB.log);
 			log.getRange(1, 1, 1, LOG_HEADERS.length).setValues([LOG_HEADERS]).setFontWeight("bold");

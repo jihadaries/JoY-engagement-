@@ -9,6 +9,7 @@ import {
   GUEST_COLUMNS,
   GUEST_KEYS,
   SETTINGS,
+  WORDS_HEADERS,
   applySubmission,
   attendingRows,
   autoValues,
@@ -18,11 +19,13 @@ import {
   inviteResponse,
   isWellFormedToken,
   logRow,
+  nextGuestIds,
   parseGuests,
   parseSettings,
   summaryRows,
   toResponse,
   tokenFromHex,
+  wordRows,
   type ApiResponse,
   type Cell,
   type Columns,
@@ -33,7 +36,7 @@ import {
 type Sheet = GoogleAppsScript.Spreadsheet.Sheet;
 
 const TZ = "Africa/Cairo";
-const TAB = { guests: "Guests", attending: "Attending", summary: "Summary", settings: "Settings", log: "Log" } as const;
+const TAB = { guests: "Guests", attending: "Attending", words: "Words", summary: "Summary", settings: "Settings", log: "Log" } as const;
 const LOG_HEADERS = ["When (Cairo time)", "Guest", "What", "Reply"];
 const FILL_COLOR = "#e3ece0";
 const AUTO_COLOR = "#ececec";
@@ -91,13 +94,20 @@ function refresh(table: Table, settings: Settings) {
       sheet.getRange(2, columns[key] + 1, column.length, 1).setValues(column);
     }
   }
-  const attending = tab(TAB.attending);
-  const people = attendingRows(guests, cairo);
-  if (attending.getLastRow() > 1) attending.getRange(2, 1, attending.getLastRow() - 1, ATTENDING_HEADERS.length).clearContent();
-  attending.getRange(1, 1, 1, ATTENDING_HEADERS.length).setValues([ATTENDING_HEADERS]);
-  if (people.length) attending.getRange(2, 1, people.length, ATTENDING_HEADERS.length).setValues(people);
+  writeList(TAB.attending, ATTENDING_HEADERS, attendingRows(guests, cairo));
+  writeList(TAB.words, WORDS_HEADERS, wordRows(guests, cairo));
   const summary = summaryRows(guests, cairo(new Date().toISOString()));
   tab(TAB.summary).getRange(1, 1, summary.length, 2).setValues(summary);
+}
+
+/** Replace a list tab's header and rows. */
+function writeList(name: string, headers: string[], rows: string[][]) {
+  const sheet = tab(name);
+  const width = Math.max(headers.length, sheet.getLastColumn());
+  if (sheet.getLastRow() > 1) sheet.getRange(2, 1, sheet.getLastRow() - 1, width).clearContent();
+  if (sheet.getLastColumn() > headers.length) sheet.getRange(1, headers.length + 1, 1, sheet.getLastColumn() - headers.length).clearContent();
+  sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+  if (rows.length) sheet.getRange(2, 1, rows.length, headers.length).setValues(rows);
 }
 
 function tab(name: string): Sheet {
@@ -231,6 +241,12 @@ export function createLinks() {
     const table = guestTable();
     const settings = readSettings();
     const taken = new Set(table.guests.map((g) => g.token).filter((t): t is string => !!t));
+    // Each named guest gets a guest ID once, with their first link (or now, if they had one before IDs).
+    const unnumbered = table.guests.filter((g) => !g.id);
+    nextGuestIds(table.guests, unnumbered.length).forEach((id, i) => {
+      unnumbered[i].id = id;
+      table.sheet.getRange(unnumbered[i].row, table.columns.id + 1).setValue(id);
+    });
     let made = 0;
     for (const g of table.guests) {
       if (g.token) continue;
@@ -290,9 +306,14 @@ export function setUpSheet() {
     }
     setUpGuests(guests);
     setUpSettings(tab(TAB.settings));
-    const attending = tab(TAB.attending);
-    attending.getRange(1, 1, 1, ATTENDING_HEADERS.length).setValues([ATTENDING_HEADERS]).setFontWeight("bold");
-    attending.setFrozenRows(1);
+    for (const [name, headers] of [
+      [TAB.attending, ATTENDING_HEADERS],
+      [TAB.words, WORDS_HEADERS],
+    ] as const) {
+      const list = tab(name);
+      list.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight("bold");
+      list.setFrozenRows(1);
+    }
     tab(TAB.summary).setColumnWidth(1, 180);
     const log = tab(TAB.log);
     log.getRange(1, 1, 1, LOG_HEADERS.length).setValues([LOG_HEADERS]).setFontWeight("bold");

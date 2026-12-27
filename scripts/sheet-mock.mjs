@@ -36,7 +36,7 @@ SEED.forEach((g, i) => {
   guests.getRange(i + 2, col("Household")).setValue(g.household);
   guests.getRange(i + 2, col("Link code")).setValue(`'${g.token}`);
 });
-gs.refreshLists();
+gs.createLinks(); // gives the guest IDs; every guest already has a link
 
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".woff2": "font/woff2", ".woff": "font/woff", ".txt": "text/plain" };
 

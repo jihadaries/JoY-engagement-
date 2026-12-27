@@ -36,6 +36,16 @@ gets one. Guests who already have a link keep it.
 Each link is private to that guest. Anyone with the link can see that guest's invitation and change
 their reply, so send it only to them.
 
+## The surprise word
+
+Each person coming can give one word that starts with «ج» or «ي». Guests see why only on the
+day. The page and the sheet both check the word: one word, Arabic letters only (diacritics are
+fine), at most 20 letters. A word is optional, so a guest who can't think of one can still reply.
+Every person a guest adds gets their own word.
+
+Each guest has a **Guest ID** (G001, G002…), given with their first link and never changed. The
+people a guest adds are numbered after it: G001-2, G001-3…
+
 ## Replies
 
 Replies appear in the sheet within seconds.
@@ -47,7 +57,11 @@ Replies appear in the sheet within seconds.
 | Attending | **People coming** shows how many. **Who's coming** lists them. "(not coming themselves)" marks a guest who replied for others but isn't coming. |
 | Declined | Nobody from this invitation is coming. |
 
-- The **Attending** tab has one row per person coming, with both words for the surprise.
+- The **Words** column on each guest's row, and the **Attending** tab (one row per person coming),
+  show each person's surprise word.
+- The **Words** tab is the list of surprise words: Guest ID, name, household, word, RSVP status and
+  when it came in. To download it, open the tab and choose **File → Download → Comma-separated
+  values (.csv)**.
 - The **Summary** tab has the counts. **People coming** is the number of seats to plan for.
 - The **Log** tab lists when each reply came in or changed.
 
@@ -57,7 +71,7 @@ request shown to guests, not a lock.
 **A reply received by phone:** open that guest's **Link** yourself and reply for them.
 
 **Clearing a reply:** delete the guest's **Reply data** cell, then choose **Invitation → Refresh
-lists**. That column is hidden: click the small arrows after the **Check** column's title to show it.
+lists**. That column is hidden: click the small arrows between the column titles where it was hidden to show it.
 
 ### Possibly counted twice
 

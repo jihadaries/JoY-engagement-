@@ -6,10 +6,13 @@ import {
   autoValues,
   duplicateChecks,
   findColumns,
+  nextGuestIds,
   parseDate,
   parseGuests,
   parseSettings,
+  parseReply,
   parseTime,
+  personId,
   publicConfig,
   safeText,
   tokenFromHex,
@@ -23,7 +26,7 @@ const cols = (() => {
   return f.columns;
 })();
 const row = (fields: Partial<Record<(typeof GUEST_KEYS)[number], unknown>>) => GUEST_KEYS.map((k) => fields[k] ?? "") as string[];
-const guest = (over: Partial<Guest> = {}): Guest => ({ row: 2, name: "نور", language: "ar", phone: null, side: "both", household: null, token: "A".repeat(22), reply: null, ...over });
+const guest = (over: Partial<Guest> = {}): Guest => ({ row: 2, id: "G001", name: "نور", language: "ar", phone: null, side: "both", household: null, token: "A".repeat(22), reply: null, ...over });
 
 describe("columns", () => {
   it("are found by header, in any order and case", () => {
@@ -90,6 +93,22 @@ describe("settings", () => {
   });
 });
 
+describe("stored replies", () => {
+  it("from before the single word still load, without a word", () => {
+    const old = JSON.stringify({ attendance: "yes", version: 2, updatedAt: "t", requestId: "r", attendees: [{ name: "نور", isPrimary: true, attending: true, wordForYasser: "x", wordForJihad: "y" }] });
+    expect(parseReply(old)?.attendees).toEqual([{ name: "نور", isPrimary: true, attending: true, word: null }]);
+  });
+});
+
+describe("guest IDs", () => {
+  it("continue after the highest one and number the people each guest adds", () => {
+    expect(nextGuestIds([guest({ id: "G007" }), guest({ id: null })], 2)).toEqual(["G008", "G009"]);
+    expect(nextGuestIds([], 1)).toEqual(["G001"]);
+    expect(personId(guest({ id: "G012" }), 0)).toBe("G012");
+    expect(personId(guest({ id: "G012" }), 2)).toBe("G012-3");
+  });
+});
+
 describe("link codes", () => {
   it("are 22 base64url characters from the random digits", () => {
     const t = tokenFromHex("f".repeat(33));
@@ -100,13 +119,13 @@ describe("link codes", () => {
 });
 
 describe("replies", () => {
-  const body = (over: object = {}) => ({ requestId: "req-00000001", expectedVersion: 0, attendance: "yes", attendees: [{ attending: true, wordForYasser: "Kind" }], ...over });
+  const body = (over: object = {}) => ({ requestId: "req-00000001", expectedVersion: 0, attendance: "yes", attendees: [{ attending: true, word: "جرس" }], ...over });
   it("are validated with the guest's own name and versioned", () => {
     const out = applySubmission(guest(), body(), "2026-12-27T10:00:00.000Z");
     expect(out.kind).toBe("saved");
     if (out.kind !== "saved") return;
     expect(out.reply).toMatchObject({ version: 1, requestId: "req-00000001", attendance: "yes" });
-    expect(out.reply.attendees[0]).toMatchObject({ name: "نور", isPrimary: true, wordForYasser: "Kind" });
+    expect(out.reply.attendees[0]).toMatchObject({ name: "نور", isPrimary: true, word: "جرس" });
   });
   it("are idempotent on retry and conflict when stale", () => {
     const first = applySubmission(guest(), body(), "t");
@@ -121,6 +140,9 @@ describe("replies", () => {
     expect(applySubmission(guest(), body({ expectedVersion: -1 }), "t").kind).toBe("invalid");
     const blank = applySubmission(guest(), body({ attendees: [{ attending: true }, { name: " " }] }), "t");
     expect(blank).toEqual({ kind: "invalid", detail: { formError: undefined, fieldErrors: { "1.name": "name_required" } } });
+    // The word is checked on the sheet's side too, whatever the page sent.
+    const bad = applySubmission(guest(), body({ attendees: [{ attending: true, word: "Kind" }, { name: "Sam", word: "بيت" }] }), "t");
+    expect(bad).toEqual({ kind: "invalid", detail: { formError: undefined, fieldErrors: { "0.word": "word_not_arabic", "1.word": "word_letter" } } });
   });
 });
 
@@ -139,8 +161,8 @@ describe("what goes back into the sheet", () => {
         updatedAt: "2026-12-27T10:00:00.000Z",
         requestId: "r",
         attendees: [
-          { name: "نور", isPrimary: true, attending: false, wordForYasser: null, wordForJihad: null },
-          { name: "=cmd", isPrimary: false, attending: true, wordForYasser: "طيب", wordForJihad: null },
+          { name: "نور", isPrimary: true, attending: false, word: null },
+          { name: "=cmd", isPrimary: false, attending: true, word: "=طيب" },
         ],
       },
     });
@@ -150,7 +172,8 @@ describe("what goes back into the sheet", () => {
     expect(v.status).toBe("Attending");
     expect(v.coming).toBe(1);
     expect(v.who).toBe("'=cmd (not coming themselves)");
-    expect(v.wordsYasser).toBe("'=cmd: طيب");
+    // The sheet never trusts a stored word to be safe: it is still written as text.
+    expect(v.words).toBe("'=cmd: =طيب");
     expect(v.repliedAt).toBe("2026-12-27");
     expect(autoValues(guest({ token: null }), "https://x.test/", new Map(), String)).toMatchObject({ link: "", whatsapp: "", status: "No link yet" });
   });
@@ -161,8 +184,8 @@ describe("what goes back into the sheet", () => {
       name: "عمر",
       token: "O".repeat(22),
       reply: { attendance: "yes", version: 1, updatedAt: "t", requestId: "r", attendees: [
-        { name: "عمر", isPrimary: true, attending: true, wordForYasser: null, wordForJihad: null },
-        { name: "ساره", isPrimary: false, attending: true, wordForYasser: null, wordForJihad: null },
+        { name: "عمر", isPrimary: true, attending: true, word: null },
+        { name: "ساره", isPrimary: false, attending: true, word: null },
       ] },
     });
     expect(duplicateChecks([sara, omar]).get(4)).toBe("ساره also has their own link (row 3)");

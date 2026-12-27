@@ -1,7 +1,7 @@
 # Jihad & Yasser — engagement invitation
 
 The engagement (خطوبة) invitation site: personal links, a scroll-driven botanical story, the
-event details and an RSVP with the surprise words. The guest list and the replies live in the
+event details and an RSVP with a surprise word for each person. The guest list and the replies live in the
 couple's own Google Sheet.
 
 Arabic first, with English as an equal alternative. Built for phones.
@@ -101,3 +101,6 @@ couple on 18 December 2026. That includes the WhatsApp message in `src/shared/wh
 The text lives in `src/invite/i18n.ts`. New strings need their review before launch.
 On 18 December 2026 the couple rewrote the story lines for Jihad and Yasser, the invitation line,
 the tagline's English and the reply wording ("confirm"); those are their own words.
+On 27 December 2026 they replaced the two word questions with one surprise word starting with
+«ج» or «ي», with its Arabic wording and messages. The English version of that section is a draft
+awaiting their approval.

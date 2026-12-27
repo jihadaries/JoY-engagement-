@@ -3,7 +3,7 @@
 // main.ts reads and writes the sheet and calls these.
 import { normalizePhone, parseLanguage, parseSide } from "../shared/guest";
 import { findDuplicates } from "../shared/names";
-import { cleanText, headcount, validateRsvp, type Attendee, type RsvpRecord } from "../shared/rsvp";
+import { cleanText, headcount, validateRsvp, type RsvpRecord } from "../shared/rsvp";
 import type { HostSide, InviteResponse, Lang, PublicEventConfig } from "../shared/types";
 import { whatsappUrl } from "../shared/whatsapp";
 
@@ -19,13 +19,13 @@ export const GUEST_COLUMNS = {
   side: { header: "Side", fill: true, note: "Jihad, Yasser or Both. Optional." },
   household: { header: "Household", fill: true, note: "Optional, for your own grouping. Guests never see it." },
   notes: { header: "Notes", fill: true, note: "Optional, private notes. Guests never see them." },
+  id: { header: "Guest ID", fill: false, note: "A short ID for each guest, given with their first link and never changed." },
   link: { header: "Link", fill: false, note: "The guest's personal invitation. Filled by Invitation > Create links." },
   whatsapp: { header: "WhatsApp", fill: false, note: "Opens WhatsApp with the invitation message ready to send." },
   status: { header: "Status", fill: false, note: "No link yet, Waiting, Attending or Declined." },
   coming: { header: "People coming", fill: false, note: "How many people this reply brings, the guest included if they come." },
   who: { header: "Who's coming", fill: false, note: "Everyone this guest said is coming." },
-  wordsYasser: { header: "Words for Yasser", fill: false, note: "One word per person, for the surprise." },
-  wordsJihad: { header: "Words for Jihad", fill: false, note: "One word per person, for the surprise." },
+  words: { header: "Words", fill: false, note: "Each person's surprise word (starting with ج or ي)." },
   repliedAt: { header: "Replied at", fill: false, note: "Cairo time of the latest reply or change." },
   check: { header: "Check", fill: false, note: "Someone who may be counted twice, for example added by a relative and also invited." },
   token: { header: "Link code", fill: false, note: "The secret part of the link. Clear it, or use Invitation > New link, to stop a link working." },
@@ -35,9 +35,10 @@ export const GUEST_COLUMNS = {
 export type GuestKey = keyof typeof GUEST_COLUMNS;
 export const GUEST_KEYS = Object.keys(GUEST_COLUMNS) as GuestKey[];
 /** Columns written by the script, never by hand. */
-export const AUTO_KEYS = ["link", "whatsapp", "status", "coming", "who", "wordsYasser", "wordsJihad", "repliedAt", "check", "token", "reply"] as const satisfies readonly GuestKey[];
-/** The automatic columns rewritten on every refresh (the link code and reply are written on their own). */
-export const DERIVED_KEYS = AUTO_KEYS.filter((k): k is Exclude<(typeof AUTO_KEYS)[number], "token" | "reply"> => k !== "token" && k !== "reply");
+export const AUTO_KEYS = ["id", "link", "whatsapp", "status", "coming", "who", "words", "repliedAt", "check", "token", "reply"] as const satisfies readonly GuestKey[];
+type Kept = "id" | "token" | "reply";
+/** The automatic columns rewritten on every refresh (the ID, link code and reply are written on their own). */
+export const DERIVED_KEYS = AUTO_KEYS.filter((k): k is Exclude<(typeof AUTO_KEYS)[number], Kept> => k !== "id" && k !== "token" && k !== "reply");
 export type Columns = Record<GuestKey, number>;
 
 /** Map each column to its position (0-based) from the header row. Returns the missing headers, if any. */
@@ -61,6 +62,8 @@ export interface StoredReply extends RsvpRecord {
 export interface Guest {
   /** 1-based sheet row. */
   row: number;
+  /** "G001": given with the first link, never changed or reused. */
+  id: string | null;
   name: string;
   language: Lang;
   phone: string | null;
@@ -78,6 +81,8 @@ export function parseReply(v: Cell): StoredReply | null {
   try {
     const r = JSON.parse(raw) as StoredReply;
     if ((r.attendance !== "yes" && r.attendance !== "no") || !Array.isArray(r.attendees) || typeof r.version !== "number") return null;
+    // Replies saved before the single surprise word (two words per person) keep their people, without a word.
+    r.attendees = r.attendees.map((a) => ({ name: a.name, isPrimary: a.isPrimary, attending: a.attending, word: typeof a.word === "string" ? a.word : null }));
     return r;
   } catch {
     return null;
@@ -91,8 +96,10 @@ export function parseGuests(rows: Cell[][], cols: Columns, firstRow = 2): Guest[
     const name = text(r[cols.name]);
     if (!name) return;
     const token = text(r[cols.token]);
+    const id = text(r[cols.id]);
     out.push({
       row: firstRow + i,
+      id: GUEST_ID.test(id) ? id : null,
       name,
       language: parseLanguage(r[cols.language]),
       phone: normalizePhone(r[cols.phone] as string | number),
@@ -104,6 +111,17 @@ export function parseGuests(rows: Cell[][], cols: Columns, firstRow = 2): Guest[
   });
   return out;
 }
+
+const GUEST_ID = /^G\d{3,}$/;
+
+/** The next unused guest IDs, after the highest one in the sheet: G001, G002… */
+export function nextGuestIds(guests: Guest[], count: number): string[] {
+  const top = Math.max(0, ...guests.map((g) => (g.id ? Number(g.id.slice(1)) : 0)));
+  return Array.from({ length: count }, (_, i) => `G${String(top + i + 1).padStart(3, "0")}`);
+}
+
+/** Each person's ID: the invitation's, then -2, -3… for the people the guest added. */
+export const personId = (guest: Guest, index: number) => (guest.id ? (index === 0 ? guest.id : `${guest.id}-${index + 1}`) : "");
 
 const B64URL = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 
@@ -306,8 +324,7 @@ export function autoValues(guest: Guest, address: string, checks: Map<number, st
   const link = guest.token ? linkFor(address, guest.token) : "";
   const r = guest.reply;
   const coming = r?.attendance === "yes" ? r.attendees.filter((a) => a.attending) : [];
-  const words = (pick: (a: Attendee) => string | null) =>
-    safeText(coming.filter((a) => pick(a)).map((a) => `${a.name}: ${pick(a)}`).join(" · "));
+  const words = safeText(coming.filter((a) => a.word).map((a) => `${a.name}: ${a.word}`).join(" · "));
   return {
     link,
     whatsapp: link ? `=HYPERLINK("${whatsappUrl({ displayName: guest.name, language: guest.language, link, phone: guest.phone })}","Send")` : "",
@@ -316,8 +333,7 @@ export function autoValues(guest: Guest, address: string, checks: Map<number, st
     who: safeText(
       coming.map((a) => a.name).join(", ") + (r?.attendance === "yes" && !r.attendees[0]?.attending ? (coming.length ? " " : "") + "(not coming themselves)" : ""),
     ),
-    wordsYasser: words((a) => a.wordForYasser),
-    wordsJihad: words((a) => a.wordForJihad),
+    words,
     repliedAt: r ? format(r.updatedAt) : "",
     check: checks.get(guest.row) ?? "",
   };
@@ -341,17 +357,32 @@ export function duplicateChecks(guests: Guest[]): Map<number, string> {
   return new Map([...notes].map(([row, list]) => [row, safeText([...new Set(list)].join("; "))]));
 }
 
-export const ATTENDING_HEADERS = ["Person", "Invited guest", "Main guest?", "Household", "Side", "Word for Yasser", "Word for Jihad", "Replied at"];
+export const ATTENDING_HEADERS = ["Guest ID", "Person", "Invited guest", "Main guest?", "Household", "Side", "Word", "Replied at"];
 
-/** One row per person coming: the guest list for the day, the meal count and the surprise's words. */
+/** One row per person coming: the guest list for the day, the meal count and the surprise words. */
 export function attendingRows(guests: Guest[], format: (iso: string) => string): string[][] {
   const rows: string[][] = [];
   for (const g of guests) {
     if (!g.token || g.reply?.attendance !== "yes") continue;
-    for (const a of g.reply.attendees) {
-      if (!a.attending) continue;
-      rows.push([safeText(a.name), safeText(g.name), a.isPrimary ? "Yes" : "No", safeText(g.household ?? ""), SIDE_LABEL[g.side], safeText(a.wordForYasser ?? ""), safeText(a.wordForJihad ?? ""), format(g.reply.updatedAt)]);
-    }
+    g.reply.attendees.forEach((a, i) => {
+      if (!a.attending) return;
+      rows.push([personId(g, i), safeText(a.name), safeText(g.name), a.isPrimary ? "Yes" : "No", safeText(g.household ?? ""), SIDE_LABEL[g.side], safeText(a.word ?? ""), format(g.reply!.updatedAt)]);
+    });
+  }
+  return rows;
+}
+
+export const WORDS_HEADERS = ["Guest ID", "Guest name", "Household", "Submitted word", "RSVP status", "Submitted at"];
+
+/** The surprise words, one row per person who gave one: the tab to download as CSV. */
+export function wordRows(guests: Guest[], format: (iso: string) => string): string[][] {
+  const rows: string[][] = [];
+  for (const g of guests) {
+    const r = g.reply;
+    if (!g.token || r?.attendance !== "yes") continue;
+    r.attendees.forEach((a, i) => {
+      if (a.attending && a.word) rows.push([personId(g, i), safeText(a.name), safeText(g.household ?? ""), safeText(a.word), "Attending", format(r.updatedAt)]);
+    });
   }
   return rows;
 }

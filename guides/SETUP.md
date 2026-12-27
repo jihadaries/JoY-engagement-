@@ -45,7 +45,8 @@ You now have these tabs:
 | Tab | What it's for |
 | --- | --- |
 | **Guests** | Your guest list. You fill in the green columns, and the grey ones fill themselves. |
-| **Attending** | One row per person coming, with their words for the surprise. |
+| **Attending** | One row per person coming, with their surprise word. |
+| **Words** | The surprise words, ready to download as CSV. |
 | **Summary** | The counts: replies, people coming, declined, waiting. |
 | **Settings** | The time, venue, map link and reply-by date guests see. |
 | **Log** | When each reply came in or changed. |
@@ -82,7 +83,8 @@ minutes. The URL is not secret, but it is only useful with a guest's link code.
 1. In **Guests**, add yourself as a guest: type your name in **Name**.
 2. Choose **Invitation → Create links for new guests**.
 3. Open your **Link** on your phone. Open the envelope, scroll the story and reply.
-4. Check that **Status**, **Who's coming** and the **Attending** and **Summary** tabs show your reply.
+4. Check that **Status**, **Who's coming**, **Words** and the **Attending**, **Words** and **Summary**
+   tabs show your reply.
 5. Try it on an iPhone (Safari) and an Android phone, in both languages.
 6. Delete your test row (or keep yourselves as guests).
 
@@ -98,6 +100,10 @@ When the script in this repository changes:
 
 The Web app URL stays the same, so the guest page and all the links keep working.
 If you skip step 2, the guest page keeps using the old version.
+
+3. Choose **Invitation → Set up the sheet** again, then **Invitation → Create links for new guests**.
+   This adds any new columns and tabs, and gives every guest their ID. Nothing is deleted, and no
+   one's link changes.
 
 ## Good to know
 
