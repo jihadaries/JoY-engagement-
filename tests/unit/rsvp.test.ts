@@ -1,14 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { LIMITS, cleanText, headcount, validateRsvp } from "../../src/shared/rsvp";
+import { LIMITS, checkWord, cleanText, headcount, validateRsvp } from "../../src/shared/rsvp";
 
-const me = (over: Partial<{ attending: boolean; wordForYasser: string; wordForJihad: string }> = {}) => ({
-  name: "ignored",
-  attending: true,
-  wordForYasser: "",
-  wordForJihad: "",
-  ...over,
-});
-const person = (name: string, wordForYasser = "", wordForJihad = "") => ({ name, attending: true, wordForYasser, wordForJihad });
+const me = (over: Partial<{ attending: boolean; word: string }> = {}) => ({ name: "ignored", attending: true, word: "", ...over });
+const person = (name: string, word = "") => ({ name, attending: true, word });
 
 describe("cleanText", () => {
   it("normalises, strips control and bidi characters, collapses spaces", () => {
@@ -25,7 +19,7 @@ describe("validateRsvp", () => {
   });
 
   it("stores zero attendees when declining, discarding any names and words", () => {
-    const r = validateRsvp({ attendance: "no", attendees: [me({ wordForYasser: "x" }), person("Old")] }, "نور");
+    const r = validateRsvp({ attendance: "no", attendees: [me({ word: "جرس" }), person("Old")] }, "نور");
     expect(r.ok).toBe(true);
     expect(r.value).toEqual({ attendance: "no", attendees: [] });
   });
@@ -35,17 +29,17 @@ describe("validateRsvp", () => {
     expect(r.value?.attendees[0]).toMatchObject({ name: "نور", isPrimary: true, attending: true });
   });
 
-  it("keeps words optional and trims them", () => {
-    const r = validateRsvp({ attendance: "yes", attendees: [me({ wordForYasser: "  هادئ ", wordForJihad: "" })] }, "نور");
-    expect(r.value?.attendees[0]).toMatchObject({ wordForYasser: "هادئ", wordForJihad: null });
+  it("keeps the word optional and trims it", () => {
+    expect(validateRsvp({ attendance: "yes", attendees: [me({ word: "  ياسمين " })] }, "نور").value?.attendees[0].word).toBe("ياسمين");
+    expect(validateRsvp({ attendance: "yes", attendees: [me({ word: " " })] }, "نور").value?.attendees[0].word).toBeNull();
   });
 
   it("lets a guest answer for others without attending themselves", () => {
-    const r = validateRsvp({ attendance: "yes", attendees: [me({ attending: false, wordForYasser: "dropped" }), person("ليلى", "كريم")] }, "عمر");
+    const r = validateRsvp({ attendance: "yes", attendees: [me({ attending: false, word: "جزر" }), person("ليلى", "يمامة")] }, "عمر");
     expect(r.ok).toBe(true);
     expect(r.value?.attendees).toEqual([
-      { name: "عمر", isPrimary: true, attending: false, wordForYasser: null, wordForJihad: null },
-      { name: "ليلى", isPrimary: false, attending: true, wordForYasser: "كريم", wordForJihad: null },
+      { name: "عمر", isPrimary: true, attending: false, word: null },
+      { name: "ليلى", isPrimary: false, attending: true, word: "يمامة" },
     ]);
     expect(headcount({ attendance: "yes", attendees: r.value!.attendees })).toBe(1);
   });
@@ -60,11 +54,9 @@ describe("validateRsvp", () => {
     expect(r.fieldErrors).toEqual({ "1.name": "name_required" });
   });
 
-  it("limits name and word length in characters, not UTF-16 units", () => {
-    const okWord = "🌿".repeat(LIMITS.wordMax);
-    expect(validateRsvp({ attendance: "yes", attendees: [me({ wordForJihad: okWord })] }, "x").ok).toBe(true);
-    const r = validateRsvp({ attendance: "yes", attendees: [me({ wordForJihad: okWord + "a" }), person("n".repeat(LIMITS.nameMax + 1))] }, "x");
-    expect(r.fieldErrors).toEqual({ "0.wordForJihad": "word_too_long", "1.name": "name_too_long" });
+  it("checks each person's word and limits names in characters, not UTF-16 units", () => {
+    const r = validateRsvp({ attendance: "yes", attendees: [me({ word: "بيت" }), person("n".repeat(LIMITS.nameMax + 1), "جرس"), person("ليلى", "يا سمين")] }, "x");
+    expect(r.fieldErrors).toEqual({ "0.word": "word_letter", "1.name": "name_too_long", "2.word": "word_multiple" });
   });
 
   it("silently caps the number of people", () => {
@@ -72,9 +64,36 @@ describe("validateRsvp", () => {
     expect(validateRsvp({ attendance: "yes", attendees: many }, "x").formError).toBe("too_many_people");
   });
 
-  it("keeps formula-like words as typed (escaping happens at export)", () => {
-    const r = validateRsvp({ attendance: "yes", attendees: [me({ wordForYasser: "=SUM(A1)" })] }, "x");
-    expect(r.value?.attendees[0].wordForYasser).toBe("=SUM(A1)");
+  it("rejects formula-like words outright", () => {
+    expect(validateRsvp({ attendance: "yes", attendees: [me({ word: "=SUM(A1)" })] }, "x").fieldErrors).toEqual({ "0.word": "word_not_arabic" });
+  });
+});
+
+describe("the surprise word", () => {
+  const ok = (w: unknown) => checkWord(w);
+  it("accepts one Arabic word starting with ج or ي, diacritics allowed", () => {
+    for (const w of ["جزيرة", "ياسمين", "جرس", "يمامة", "جَمِيل", "يُسْر", "ج", "جَزائِر", "يآ"]) expect(ok(w), w).toEqual({ ok: true, word: w });
+    expect(ok("  جرس \n")).toEqual({ ok: true, word: "جرس" });
+    // A Persian keyboard's ی and ک are read as the Arabic letters.
+    expect(ok("\u06CCاسمین")).toEqual({ ok: true, word: "ياسمين" });
+    expect(ok("جو\u06A9")).toEqual({ ok: true, word: "جوك" });
+  });
+  it("is optional: empty or spaces mean no word", () => {
+    expect(ok("")).toEqual({ ok: true, word: null });
+    expect(ok("   ")).toEqual({ ok: true, word: null });
+    expect(ok(undefined)).toEqual({ ok: true, word: null });
+  });
+  it("names the problem: more than one word, not Arabic, the wrong first letter, too long", () => {
+    expect(ok("جرس يمامة")).toEqual({ ok: false, error: "word_multiple" });
+    expect(ok("jasmine")).toEqual({ ok: false, error: "word_not_arabic" });
+    expect(ok("جرس!")).toEqual({ ok: false, error: "word_not_arabic" });
+    expect(ok("ج٣")).toEqual({ ok: false, error: "word_not_arabic" });
+    expect(ok("جـرس")).toEqual({ ok: false, error: "word_not_arabic" });
+    expect(ok("َجرس")).toEqual({ ok: false, error: "word_not_arabic" });
+    expect(ok("بيت")).toEqual({ ok: false, error: "word_letter" });
+    expect(ok("الجزيرة")).toEqual({ ok: false, error: "word_letter" });
+    expect(ok("ج" + "ر".repeat(LIMITS.wordMax))).toEqual({ ok: false, error: "word_too_long" });
+    expect(ok("ج" + "ر".repeat(LIMITS.wordMax - 1)).ok).toBe(true);
   });
 });
 

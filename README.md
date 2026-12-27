@@ -1,38 +1,40 @@
 # Jihad & Yasser — engagement invitation
 
 The engagement (خطوبة) invitation site: personal links, a scroll-driven botanical story, the
-event details and an RSVP with the surprise words. Behind it are a private organizer view and its exports.
+event details and an RSVP with a surprise word for each person. The guest list and the replies live in the
+couple's own Google Sheet.
 
 Arabic first, with English as an equal alternative. Built for phones.
 
 - **Guide for the two of you:** [guides/ORGANIZER.md](guides/ORGANIZER.md)
-- **Setting it up on Cloudflare (private staging first):** [guides/DEPLOY.md](guides/DEPLOY.md)
+- **Setting up the Google Sheet:** [guides/SETUP.md](guides/SETUP.md)
 - **Design handoff (art, prototypes, brief):** [developer-assets/](developer-assets/)
 - **Public demo on GitHub Pages:** https://jihadaries.github.io/JoY-engagement-/ (see below)
 
 ## Privacy rules for this repository
 
-This repository is **public**. Real guest names, phone numbers, exports, organizer emails and keys
-never go into it. They live only in Cloudflare (database and secrets). The guest list is never
+This repository is **public**. Real guest names, phone numbers, sheet exports and organizer emails
+never go into it. They live only in the couple's private Google Sheet. The guest list is never
 part of the page's code. Each link sees only its own invitation, the site is `noindex`, and
-the social preview is generic. Test data in `scripts/seed-dev.mjs` and the tests is fictional.
+the social preview is generic. Test data in the tests and `scripts/sheet-mock.mjs` is fictional.
 
 ## How it works
 
 | Part | Where |
 | --- | --- |
-| Guest page (`/invite/<token>`) | `invite.html`, `src/invite/` (story engine `scroll.ts`, RSVP `rsvp.ts`, copy `i18n.ts`) |
-| Organizer view (`/admin/`) | `admin/index.html`, `src/admin/` |
-| API (Cloudflare Pages Functions) | `functions/api/` (`invite`, `rsvp`, `admin/*`), helpers in `src/server/` |
-| Validation shared by page and server | `src/shared/` |
-| Database (Cloudflare D1) | `migrations/` |
+| Guest page (`/invite/#<code>`) | `invite.html`, `src/invite/` (story engine `scroll.ts`, RSVP `rsvp.ts`, copy `i18n.ts`), built into `docs/invite/` |
+| The Google Sheet's script | `src/sheet/` (logic in `core.ts`, sheet access in `main.ts`), built into `apps-script/Code.gs` |
+| Validation shared by page and sheet | `src/shared/` |
 
-- Links are 128-bit random tokens. The database stores a hash for lookups and an encrypted copy
-  so the organizer view can show the link again.
-- `/admin` and `/api/admin` sit behind Cloudflare Access. The API also verifies the Access token and
-  the email list itself.
+- GitHub Pages serves the guest page. It talks to the sheet's script, deployed as an Apps Script
+  web app (its address is in `live.config.json`). The organizer view is the sheet itself.
+- Link codes are 132-bit random codes after `#` in the link. Browsers never send that part to
+  GitHub. The page sends it only in the body of its requests to the script.
+- The page's content security policy lets it load only its own files and talk only to Google's
+  script servers.
 - Replies use version checks, so a stale tab can't silently overwrite a newer reply, and request IDs, so a
-  retried submit isn't stored twice.
+  retried submit isn't stored twice. A lock keeps two replies from writing at once.
+- Anything a guest types is written into the sheet as plain text, never as a formula.
 
 ## Development
 
@@ -40,37 +42,37 @@ Requires Node 22.
 
 ```sh
 npm ci
-cp .dev.vars.example .dev.vars      # then put a generated key in TOKEN_KEY
-npm run db:migrate:local
-npm run db:seed:local                # fictional guests only
-npm run build
-npm run pages:dev                    # http://localhost:8788
+npm run sheet:local    # the guest page with a stand-in Google Sheet, at http://127.0.0.1:8789
 ```
 
-Seeded test links:
+`sheet:local` runs the real `apps-script/Code.gs` against an in-memory sheet of fictional guests
+(`scripts/fake-apps-script.mjs`). Test links:
 
-- `/invite/demoNourArabic00000001` (Arabic)
-- `/invite/demoAlexEnglish0000001` (English)
-- `/invite/demoSaraHousehold00001` and `/invite/demoOmarHousehold00001` (same household)
+- `/invite/#demoNourArabic00000001` (Arabic)
+- `/invite/#demoAlexEnglish0000001` (English)
+- `/invite/#demoSaraHousehold00001` and `/invite/#demoOmarHousehold00001` (same household)
 
-The organizer view at `/admin/` works on localhost without signing in.
+Builds:
 
-`npm run assets` regenerates the optimised images in `src/assets/gen/` from `developer-assets/`.
+- `npm run build:sheet` regenerates `apps-script/Code.gs` after a change in `src/sheet/` or `src/shared/`.
+  Commit it, and paste it into the sheet ([SETUP.md](guides/SETUP.md#updating-the-script-later)).
+- `npm run build:live` builds the live guest page into `docs/invite/`, using `sheetApi` from `live.config.json`.
+- `npm run assets` regenerates the optimised images in `src/assets/gen/` from `developer-assets/`.
 
 ## GitHub Pages demo (`docs/`)
 
-`docs/` holds a static demo of the real guest page, for trying it on phones before Cloudflare is
-set up. It is the same story, design and reply form, built from the same code with `npm run build:pages`.
+`docs/` holds a static demo of the real guest page, for trying it on phones without the sheet. It is the same story, design and reply form, built from the same code with `npm run build:pages`.
 The differences:
 
-- The server is swapped for `src/invite/demo-api.ts`.
+- The Google Sheet is swapped for `src/invite/demo-api.ts`.
 - Only fictional sample guests: `?guest=demo-ar` (نور) and `?guest=demo-en` (Alex).
 - The event details, including the venue and map link, are set in `demo-api.ts`. The live site
-  reads them from the organizer view instead.
+  reads them from the sheet's Settings tab instead.
 - Replies are saved in the visitor's browser only and sent nowhere.
-- There's no organizer view, and a "private prototype" badge and note are shown.
+- A "private prototype" badge and note are shown.
 
 `docs/` is generated: don't edit it by hand. Rebuild it and commit after changing the guest page.
+Rebuilding the demo leaves the live page in `docs/invite/` alone.
 
 To compare a new version with the current demo before replacing it, `npm run build:preview` builds
 it into `docs/preview/`, served at https://jihadaries.github.io/JoY-engagement-/preview/ next to the
@@ -82,8 +84,8 @@ GitHub Pages is public, so never put real guest data in the demo.
 
 ```sh
 npm run typecheck
-npm test            # unit tests: validation, CSV, duplicate names, exports, tokens
-npm run e2e         # browser tests: a throwaway local server and database, plus the Pages demo
+npm test            # unit tests: validation, duplicate names, the sheet's logic, and Code.gs on a stand-in sheet
+npm run e2e         # browser tests: the live page with a stand-in sheet, plus the Pages demo
 ```
 
 If Playwright's own Chromium isn't installed, point it at another copy with
@@ -95,7 +97,10 @@ Android phone: open a test link, scroll the whole story, reply, edit the reply a
 ## Copy
 
 All guest-page wording comes from the brief, or was added during the build and approved by the
-couple on 18 December 2026. That includes the WhatsApp message in `src/admin/exports.ts`.
+couple on 18 December 2026. That includes the WhatsApp message in `src/shared/whatsapp.ts`.
 The text lives in `src/invite/i18n.ts`. New strings need their review before launch.
 On 18 December 2026 the couple rewrote the story lines for Jihad and Yasser, the invitation line,
 the tagline's English and the reply wording ("confirm"); those are their own words.
+On 27 December 2026 they replaced the two word questions with one surprise word starting with
+«ج» or «ي», with its Arabic wording and messages. The English version of that section is a draft
+awaiting their approval.

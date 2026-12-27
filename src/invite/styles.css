@@ -224,9 +224,9 @@ html[lang="ar"] .event-date strong { font: 400 54px/1.25 "Noto Naskh Arabic", se
 .surprise p { font: 17px/1.75 var(--ui); }
 .surprise p + p { margin-top: 7px; }
 .surprise-star { color: var(--gold); }
-.questions { margin: 14px 0 0; padding: 12px 16px; padding-inline-start: 34px; text-align: start; background: #f8f8f0; border-radius: 3px; font: 600 17px/1.65 var(--ui); color: var(--emerald); }
-.questions li + li { margin-top: 6px; }
-html[lang="ar"] .questions { list-style-type: arabic-indic; }
+/* The surprise question itself: the one line the guest acts on. */
+.surprise .surprise-question { margin: 12px 0 0; padding: 12px 16px; background: #f8f8f0; border-radius: 3px; font: 600 18px/1.7 var(--ui); color: var(--forest); }
+.surprise .surprise-question + p { color: var(--muted); }
 .person { border: 1px solid #d8d9ca; background: #fffcf7; padding: 18px; margin-bottom: 12px; border-radius: 4px; text-align: start; }
 .person-head { display: flex; justify-content: space-between; align-items: center; margin: 0 0 12px; gap: 10px; }
 .person-head strong { font: 500 20px/1.4 var(--heading); color: var(--emerald); }
@@ -236,6 +236,15 @@ html[lang="ar"] .questions { list-style-type: arabic-indic; }
 .person input[readonly] { background: #f2f0e8; color: var(--muted); }
 .person input[aria-invalid="true"] { border-color: #a0412d; margin-bottom: 4px; }
 .field-error { color: #8f3624; font: 16px var(--ui); margin: 0 0 12px; }
+/* The surprise word is always Arabic, whatever the page's language. */
+.person input.word-input { direction: rtl; text-align: right; font-family: "Noto Naskh Arabic", "Geeza Pro", system-ui, sans-serif; font-size: 18px; }
+.person input.word-input[aria-invalid="true"], .person input.word-input.is-valid { margin-bottom: 4px; }
+.person input.word-input.is-valid { border-color: var(--sage); }
+.word-feedback { font: 16px/1.6 var(--ui); margin: 0 0 12px; }
+.word-feedback:empty { display: none; }
+.word-feedback.is-error { color: #8f3624; }
+.word-feedback.is-ok { color: var(--olive-text); }
+.word-feedback.is-ok::before { content: "✦ "; color: var(--gold); }
 .self-switch { display: flex !important; align-items: center; gap: 10px; min-height: 44px; margin: -4px 0 12px !important; cursor: pointer; }
 .self-switch input { appearance: none; -webkit-appearance: none; flex: none; width: 46px; height: 26px; border-radius: 13px; background: #c6cdbd; position: relative; margin: 0; transition: background 0.2s; cursor: pointer; }
 .self-switch input::after { content: ""; position: absolute; top: 3px; inset-inline-start: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px #0003; transition: transform 0.2s; }
@@ -244,8 +253,7 @@ html[lang="ar"] .questions { list-style-type: arabic-indic; }
 html[dir="rtl"] .self-switch input:checked::after { transform: translateX(-20px); }
 .self-hint { font: 16px/1.7 var(--ui); color: var(--muted); background: #f3f1e6; padding: 8px 12px; border-radius: 3px; margin-bottom: 6px; }
 .add { width: 100%; min-height: 48px; background: transparent; border: 1px dashed var(--sage); border-radius: 3px; font: 17px var(--ui); color: var(--emerald); }
-.guest-count { font: 16px var(--ui); color: var(--muted); margin: 11px 0; }
-.secret { font: 17px/1.75 var(--ui); color: var(--muted); margin: 17px 0 23px; }
+.guest-count { font: 16px var(--ui); color: var(--muted); margin: 11px 0 23px; }
 .form-error { color: #8f3624; background: #f8ebe5; border: 1px solid #e4c4b8; border-radius: 3px; padding: 10px 14px; font: 17px/1.65 var(--ui); margin: 0 0 16px; }
 .submit { width: 100%; }
 .confirmation { outline: none; }

@@ -12,5 +12,5 @@
     "noUnusedLocals": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src/invite", "src/admin", "src/shared", "src/vite-env.d.ts"]
+  "include": ["src/invite", "src/shared", "src/vite-env.d.ts"]
 }

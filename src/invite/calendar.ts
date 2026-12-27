@@ -83,7 +83,8 @@ export function buildIcs(lang: Lang, event: PublicEventConfig, inviteUrl: string
 }
 
 export function downloadIcs(lang: Lang, event: PublicEventConfig) {
-  const ics = buildIcs(lang, event, location.href.split("#")[0]);
+  // The guest's own link (its code is after the #), so the calendar entry opens their invitation.
+  const ics = buildIcs(lang, event, location.href);
   const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
   const a = document.createElement("a");
   a.href = url;

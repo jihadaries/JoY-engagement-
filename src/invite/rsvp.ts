@@ -1,6 +1,6 @@
 // The RSVP form. State lives here, outside the DOM, so switching language only re-renders labels
 // and never loses what the guest typed.
-import { headcount, LIMITS, validateRsvp, type FieldError, type RsvpRecord } from "../shared/rsvp";
+import { checkWord, headcount, LIMITS, validateRsvp, type FieldError, type RsvpRecord } from "../shared/rsvp";
 import type { Lang } from "../shared/types";
 import { submitRsvp } from "./api";
 import { digits, listNames, t, type CopyKey } from "./i18n";
@@ -9,8 +9,9 @@ interface Person {
   key: number;
   name: string;
   attending: boolean;
-  y: string;
-  j: string;
+  word: string;
+  /** Whether the guest has typed in the word field yet: no feedback before that. */
+  wordTyped: boolean;
   primary: boolean;
 }
 
@@ -33,7 +34,7 @@ const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)
 
 export function createRsvp(opts: { token: string; displayName: string; existing: RsvpRecord | null; getLang: () => Lang }): RsvpController {
   let nextKey = 1;
-  const primary = (): Person => ({ key: nextKey++, name: opts.displayName, attending: true, y: "", j: "", primary: true });
+  const primary = (): Person => ({ key: nextKey++, name: opts.displayName, attending: true, word: "", wordTyped: false, primary: true });
 
   const state: State = {
     attendance: "",
@@ -57,8 +58,8 @@ export function createRsvp(opts: { token: string; displayName: string; existing:
         key: nextKey++,
         name: a.isPrimary ? opts.displayName : a.name,
         attending: a.attending,
-        y: a.wordForYasser ?? "",
-        j: a.wordForJihad ?? "",
+        word: a.word ?? "",
+        wordTyped: false,
         primary: a.isPrimary,
       }));
       if (!state.people[0]?.primary) state.people.unshift(primary());
@@ -85,7 +86,7 @@ export function createRsvp(opts: { token: string; displayName: string; existing:
   );
   $("#add").addEventListener("click", () => {
     if (state.people.length >= LIMITS.peopleMax) return;
-    state.people.push({ key: nextKey++, name: "", attending: true, y: "", j: "", primary: false });
+    state.people.push({ key: nextKey++, name: "", attending: true, word: "", wordTyped: false, primary: false });
     touched();
     renderPeople();
     peopleRoot.querySelector<HTMLInputElement>(`#p${state.people.at(-1)!.key}-name`)?.focus();
@@ -104,27 +105,35 @@ export function createRsvp(opts: { token: string; displayName: string; existing:
     return opts.getLang();
   }
 
-  function field(person: Person, index: number, kind: "name" | "y" | "j"): HTMLElement[] {
+  function errorText(err: FieldError): CopyKey {
+    if (err === "name_required") return "errName";
+    if (err === "word_letter") return "errWordLetter";
+    if (err === "word_multiple") return "errWordMultiple";
+    if (err === "word_not_arabic") return "errWordArabic";
+    return "errLong";
+  }
+
+  /** The added person's name. */
+  function nameField(person: Person, index: number): HTMLElement[] {
     const L = lang();
-    const id = `p${person.key}-${kind}`;
+    const id = `p${person.key}-name`;
     const label = document.createElement("label");
     label.htmlFor = id;
-    // The full questions are asked once in the surprise card; each person gets short labels.
-    label.textContent = t(L, kind === "name" ? "guestName" : kind === "y" ? "shortY" : "shortJ");
+    label.textContent = t(L, "guestName");
     const input = document.createElement("input");
     input.id = id;
     input.type = "text";
     input.dir = "auto";
-    input.value = person[kind];
-    input.autocomplete = kind === "name" ? "name" : "off";
-    input.placeholder = t(L, kind === "name" ? "namePlaceholder" : "optional");
-    input.maxLength = kind === "name" ? LIMITS.nameMax : LIMITS.wordMax;
-    if (kind === "name") input.required = true;
-    const key = `${index}.${kind === "name" ? "name" : kind === "y" ? "wordForYasser" : "wordForJihad"}`;
+    input.value = person.name;
+    input.autocomplete = "name";
+    input.placeholder = t(L, "namePlaceholder");
+    input.maxLength = LIMITS.nameMax;
+    input.required = true;
+    const key = `${index}.name`;
     input.addEventListener("input", () => {
-      person[kind] = input.value;
+      person.name = input.value;
       touched();
-      if (kind === "name") renderCount();
+      renderCount();
       // Clear this field's error as soon as the guest edits it (without re-rendering, to keep focus).
       if (state.fieldErrors[key]) {
         delete state.fieldErrors[key];
@@ -139,12 +148,67 @@ export function createRsvp(opts: { token: string; displayName: string; existing:
       const msg = document.createElement("p");
       msg.className = "field-error";
       msg.id = `${id}-error`;
-      msg.textContent = t(L, err === "name_required" ? "errName" : "errLong");
+      msg.textContent = t(L, errorText(err));
       input.setAttribute("aria-invalid", "true");
       input.setAttribute("aria-describedby", msg.id);
       out.push(msg);
     }
     return out;
+  }
+
+  /**
+   * The surprise word, checked as the guest types: an error or a word of thanks right under it.
+   * Nothing shows before they start typing. The same check runs again on submit and in the sheet.
+   */
+  function wordField(person: Person, index: number): HTMLElement[] {
+    const id = `p${person.key}-word`;
+    const key = `${index}.word`;
+    const label = document.createElement("label");
+    label.htmlFor = id;
+    label.textContent = t(lang(), "wordLabel");
+    const input = document.createElement("input");
+    input.id = id;
+    input.type = "text";
+    input.className = "word-input";
+    input.dir = "rtl";
+    input.lang = "ar";
+    input.value = person.word;
+    input.autocomplete = "off";
+    input.spellcheck = false;
+    input.setAttribute("autocapitalize", "off");
+    input.setAttribute("enterkeyhint", "done");
+    input.placeholder = t(lang(), "wordPlaceholder");
+    input.maxLength = LIMITS.wordMax;
+    const feedback = document.createElement("p");
+    feedback.id = `${id}-feedback`;
+    feedback.className = "word-feedback";
+    feedback.setAttribute("aria-live", "polite");
+    input.setAttribute("aria-describedby", feedback.id);
+
+    const show = () => {
+      const L = lang();
+      // Re-checked on every render too, so removing someone above doesn't hide this person's error.
+      const live = person.wordTyped ? checkWord(person.word) : null;
+      const err = state.fieldErrors[key] ?? (live && !live.ok ? live.error : undefined);
+      const ok = !err && person.wordTyped && person.word.trim() !== "";
+      feedback.textContent = err ? t(L, errorText(err)) : ok ? t(L, "wordOk") : "";
+      feedback.classList.toggle("is-error", !!err);
+      feedback.classList.toggle("is-ok", ok);
+      input.classList.toggle("is-valid", ok);
+      if (err) input.setAttribute("aria-invalid", "true");
+      else input.removeAttribute("aria-invalid");
+    };
+    input.addEventListener("input", () => {
+      person.word = input.value;
+      person.wordTyped = true;
+      touched();
+      const checked = checkWord(input.value);
+      if (checked.ok) delete state.fieldErrors[key];
+      else state.fieldErrors[key] = checked.error;
+      show();
+    });
+    show();
+    return [label, input, feedback];
   }
 
   function renderPeople() {
@@ -176,7 +240,7 @@ export function createRsvp(opts: { token: string; displayName: string; existing:
         head.append(remove);
       }
       card.append(head);
-      if (!person.primary) card.append(...field(person, index, "name"));
+      if (!person.primary) card.append(...nameField(person, index));
 
       if (person.primary) {
         // A guest may answer for others without attending themselves.
@@ -204,7 +268,7 @@ export function createRsvp(opts: { token: string; displayName: string; existing:
           card.append(hint);
         }
       }
-      if (!person.primary || person.attending) card.append(...field(person, index, "y"), ...field(person, index, "j"));
+      if (!person.primary || person.attending) card.append(...wordField(person, index));
       peopleRoot.append(card);
     });
     $<HTMLButtonElement>("#add").hidden = state.people.length >= LIMITS.peopleMax;
@@ -260,7 +324,7 @@ export function createRsvp(opts: { token: string; displayName: string; existing:
       render();
       return;
     }
-    const attendees = state.people.map((p) => ({ name: p.name, attending: p.attending, wordForYasser: p.y, wordForJihad: p.j }));
+    const attendees = state.people.map((p) => ({ name: p.name, attending: p.attending, word: p.word }));
     const check = validateRsvp({ attendance: state.attendance, attendees }, opts.displayName);
     state.fieldErrors = check.fieldErrors;
     state.formError = check.formError === "nobody_attending" ? "errNobody" : check.formError === "attendance_required" ? "errChoose" : null;

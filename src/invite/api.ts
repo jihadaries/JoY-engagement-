@@ -1,44 +1,59 @@
 import type { AttendeeInput, RsvpRecord } from "../shared/rsvp";
 import type { InviteResponse } from "../shared/types";
 
+// The guest page talks to the Google Sheet's script (deployed as a web app, see guides/SETUP.md).
+// Its address is set at build time from live.config.json (or SHEET_API in tests).
+declare const __SHEET_API__: string;
+
 export type ApiResult<T> =
   | { ok: true; data: T }
   | { ok: false; kind: "not_found" | "conflict" | "invalid" | "rate_limited" | "network"; data?: any };
 
-async function call<T>(method: string, path: string, body: unknown): Promise<ApiResult<T>> {
+const TIMEOUT_MS = 30_000; // the script can take a few seconds to wake up
+
+async function call<T>(body: Record<string, unknown>): Promise<ApiResult<T>> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   let res: Response;
   try {
-    res = await fetch(path, {
-      method,
-      headers: { "Content-Type": "application/json" },
+    // text/plain keeps this a "simple" cross-site request, which Apps Script answers without a preflight.
+    res = await fetch(__SHEET_API__, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify(body),
-      credentials: "same-origin",
+      credentials: "omit",
       cache: "no-store",
+      redirect: "follow",
+      referrerPolicy: "no-referrer",
+      signal: controller.signal,
     });
   } catch {
     return { ok: false, kind: "network" };
+  } finally {
+    clearTimeout(timer);
   }
-  let data: any = null;
+  let out: any = null;
   try {
-    data = await res.json();
+    out = await res.json();
   } catch {
     /* empty or non-JSON body */
   }
-  if (res.ok) return { ok: true, data: data as T };
-  if (res.status === 404) return { ok: false, kind: "not_found" };
-  if (res.status === 409) return { ok: false, kind: "conflict", data };
-  if (res.status === 400) return { ok: false, kind: "invalid", data };
-  if (res.status === 429) return { ok: false, kind: "rate_limited" };
+  if (!res.ok || !out || typeof out !== "object") return { ok: false, kind: "network" };
+  if (out.ok === true) return { ok: true, data: out.data as T };
+  if (out.error === "not_found" || out.error === "conflict" || out.error === "invalid" || out.error === "rate_limited") return { ok: false, kind: out.error, data: out.data };
   return { ok: false, kind: "network" };
 }
 
-export const loadInvite = (token: string) => call<InviteResponse>("POST", "/api/invite", { token });
+export const loadInvite = (token: string) => call<InviteResponse>({ action: "invite", token });
 
 export const submitRsvp = (args: { token: string; requestId: string; expectedVersion: number; attendance: "yes" | "no"; attendees: AttendeeInput[] }) =>
-  call<{ rsvp: RsvpRecord }>("PUT", "/api/rsvp", args);
+  call<{ rsvp: RsvpRecord }>({ action: "rsvp", ...args });
 
-/** The token is the last path segment of /invite/<token>. */
+/**
+ * The link code is the part after # in /invite/#<code>. Browsers never send that part to the
+ * web server, so it stays out of GitHub's logs; the page sends it only to the Google Sheet.
+ */
 export function tokenFromLocation(loc: Location = location): string | null {
-  const m = loc.pathname.match(/^\/invite\/([A-Za-z0-9_-]{22})\/?$/);
+  const m = loc.hash.match(/^#([A-Za-z0-9_-]{22})$/);
   return m ? m[1] : null;
 }

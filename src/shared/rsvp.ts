@@ -1,9 +1,10 @@
-// RSVP types and validation shared by the guest page, the organizer view and the API.
-// Pure TypeScript: no DOM or Workers APIs, so it runs everywhere and is unit-tested.
+// RSVP types and validation shared by the guest page and the Google Sheet's script.
+// Pure TypeScript: no DOM or Apps Script APIs, so it runs everywhere and is unit-tested.
 
 export const LIMITS = {
   nameMax: 80,
-  wordMax: 40,
+  /** The surprise word, in characters (diacritics included). */
+  wordMax: 20,
   // Silent anti-abuse ceiling. Never shown to guests as a quota.
   peopleMax: 20,
 } as const;
@@ -13,8 +14,8 @@ export type Attendance = "yes" | "no";
 export interface AttendeeInput {
   name: string;
   attending: boolean;
-  wordForYasser: string;
-  wordForJihad: string;
+  /** One Arabic word starting with ج or ي, for the surprise. Optional. */
+  word: string;
 }
 
 export interface RsvpInput {
@@ -27,8 +28,7 @@ export interface Attendee {
   name: string;
   isPrimary: boolean;
   attending: boolean;
-  wordForYasser: string | null;
-  wordForJihad: string | null;
+  word: string | null;
 }
 
 export interface RsvpRecord {
@@ -38,13 +38,14 @@ export interface RsvpRecord {
   attendees: Attendee[];
 }
 
-export type FieldError = "name_required" | "name_too_long" | "word_too_long";
+export type WordError = "word_letter" | "word_multiple" | "word_not_arabic" | "word_too_long";
+export type FieldError = "name_required" | "name_too_long" | WordError;
 export type FormError = "attendance_required" | "nobody_attending" | "too_many_people" | "invalid";
 
 export interface ValidationResult {
   ok: boolean;
   formError?: FormError;
-  /** Keyed by `${index}.name`, `${index}.wordForYasser`, `${index}.wordForJihad`. */
+  /** Keyed by `${index}.name` and `${index}.word`. */
   fieldErrors: Record<string, FieldError>;
   value?: { attendance: Attendance; attendees: Attendee[] };
 }
@@ -91,8 +92,7 @@ export function validateRsvp(raw: unknown, primaryName: string): ValidationResul
     name: primaryName,
     isPrimary: true,
     attending: primaryAttending,
-    wordForYasser: primaryAttending ? optionalWord(first.wordForYasser, "0.wordForYasser", fieldErrors) : null,
-    wordForJihad: primaryAttending ? optionalWord(first.wordForJihad, "0.wordForJihad", fieldErrors) : null,
+    word: primaryAttending ? optionalWord(first.word, "0.word", fieldErrors) : null,
   });
 
   list.slice(1).forEach((item, i) => {
@@ -106,8 +106,7 @@ export function validateRsvp(raw: unknown, primaryName: string): ValidationResul
       name,
       isPrimary: false,
       attending: true,
-      wordForYasser: optionalWord(p.wordForYasser, `${index}.wordForYasser`, fieldErrors),
-      wordForJihad: optionalWord(p.wordForJihad, `${index}.wordForJihad`, fieldErrors),
+      word: optionalWord(p.word, `${index}.word`, fieldErrors),
     });
   });
 
@@ -117,10 +116,30 @@ export function validateRsvp(raw: unknown, primaryName: string): ValidationResul
 }
 
 function optionalWord(value: unknown, key: string, errors: Record<string, FieldError>): string | null {
-  const word = cleanText(value);
-  if (!word) return null;
-  if (textLength(word) > LIMITS.wordMax) errors[key] = "word_too_long";
-  return word;
+  const checked = checkWord(value);
+  if (!checked.ok) errors[key] = checked.error;
+  return checked.ok ? checked.word : null;
+}
+
+// Arabic letters (hamza forms, ة and ى included) and the harakat, shadda, sukun, madda, hamza marks and dagger alef.
+const ARABIC_LETTER = "\u0621-\u063A\u0641-\u064A";
+const ARABIC_MARK = "\u064B-\u0655\u0670";
+const ARABIC_WORD = new RegExp(`^[${ARABIC_LETTER}][${ARABIC_LETTER}${ARABIC_MARK}]*$`);
+// Persian-keyboard look-alikes some phones type for ي and ك.
+const LOOKALIKES: Record<string, string> = { "\u06CC": "\u064A", "\u06A9": "\u0643" };
+
+/**
+ * The surprise word: exactly one word of Arabic letters (diacritics allowed), starting with ج or ي,
+ * at most 20 characters. Empty is allowed (the word is optional): `{ ok: true, word: null }`.
+ */
+export function checkWord(input: unknown): { ok: true; word: string | null } | { ok: false; error: WordError } {
+  const word = cleanText(input).replace(/[\u06CC\u06A9]/g, (c) => LOOKALIKES[c]);
+  if (!word) return { ok: true, word: null };
+  if (/\s/.test(word)) return { ok: false, error: "word_multiple" };
+  if (!ARABIC_WORD.test(word)) return { ok: false, error: "word_not_arabic" };
+  if (word[0] !== "ج" && word[0] !== "ي") return { ok: false, error: "word_letter" };
+  if (textLength(word) > LIMITS.wordMax) return { ok: false, error: "word_too_long" };
+  return { ok: true, word };
 }
 
 /** Number of people actually coming. Declines and non-attending representatives count as zero. */
