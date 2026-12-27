@@ -1,94 +1,113 @@
 # Organizer guide
 
-Go to `/admin/` and sign in with one of the two organizer emails. Nothing in this view sends
-anything to guests. You send every link yourselves through WhatsApp.
+Everything happens in your Google Sheet (setup: [SETUP.md](SETUP.md)). Nothing in it sends
+anything to guests. You send every link yourselves on WhatsApp.
+
+In the **Guests** tab you fill in the **green** columns. The **grey** columns are filled by the
+invitation and are rewritten each time, so don't type in them (the sheet warns you if you try).
+Hover over a column's title for a short explanation.
 
 ## Adding guests
 
-Each **person** gets their own link. Household members can each have their own invitation.
-Optionally, one person can also reply for others in their household.
+Each **person** gets their own link: one row per person. Household members can each have their
+own invitation, and one person can also reply for others in their household.
 
-- **Add guest**: name, language (Arabic or English), side (Jihad, Yasser or both), and optionally
-  household, phone and notes.
-- **Import CSV**: use **Download template**, fill it in (one row per person), choose the file and
-  check the preview. Rows with problems are listed with the row number, and nothing is imported
-  until every row is valid. Rows that look like existing guests are marked so you can check them.
+| Column | What to type |
+| --- | --- |
+| **Name** | The name as it should appear on their invitation. Required. |
+| **Language** | **Arabic** or **English**. Empty means Arabic. |
+| **Phone** | Optional, for the WhatsApp button. Egyptian mobiles as `01xxxxxxxxx` get the country code automatically. |
+| **Side** | **Jihad**, **Yasser** or **Both**. Optional, for your own lists. |
+| **Household** | Optional, for your own grouping. Guests never see it. |
+| **Notes** | Optional, private. Guests never see them. |
 
-Phone numbers are optional. Egyptian mobiles written as `01xxxxxxxxx` get the country code
-automatically. With a phone number, the WhatsApp button opens a chat with that person.
+You can paste many rows at once, for example from another sheet. Adding, sorting and filtering
+rows is fine. Keep each guest on a single row.
+
+Then choose **Invitation → Create links for new guests**. Every guest with a name and no link
+gets one. Guests who already have a link keep it.
 
 ## Sending links
 
-- **WhatsApp** opens WhatsApp with a short message and the guest's personal link.
-  Check it, then send it.
-- **Copy link** copies the link only.
-- **Export → WhatsApp links CSV** gives every name, phone, link and message in one sheet.
+- **WhatsApp → Send** opens WhatsApp with a short message and the guest's personal link.
+  With a phone number it opens a chat with that person. Check the message, then send it.
+- **Link** is the link on its own, if you'd rather copy it into your own message.
 
-Each link is private to that guest. Anyone with the link can see that guest's
-invitation and change their reply, so send it only to them.
+Each link is private to that guest. Anyone with the link can see that guest's invitation and change
+their reply, so send it only to them.
 
 ## Replies
 
+Replies appear in the sheet within seconds.
+
 | Status | Meaning |
 | --- | --- |
-| Pending | Not answered yet. |
-| Attending · N | N people are coming. The main guest may not be one of them ("Main guest not attending"). |
+| No link yet | Use **Invitation → Create links for new guests**. |
+| Waiting | Link created, no reply yet. |
+| Attending | **People coming** shows how many. **Who's coming** lists them. "(not coming themselves)" marks a guest who replied for others but isn't coming. |
 | Declined | Nobody from this invitation is coming. |
-| Revoked | The link no longer works. |
 
-**People coming** at the top is the number of meals to expect. It counts only people marked as
-coming, on active invitations.
+- The **Attending** tab has one row per person coming, with both words for the surprise.
+- The **Summary** tab has the counts. **People coming** is the number of seats to plan for.
+- The **Log** tab lists when each reply came in or changed.
 
-Guests can change their reply at any time, including after 15 January.
-The reply-by date is a request shown to guests, not a lock.
+Guests can change their reply at any time, including after 15 January. The reply-by date is a
+request shown to guests, not a lock.
 
-To record or correct a reply received by phone, use **Edit reply** (or **Add reply**).
-Changes are logged with your email. **Clear reply** sets the guest back to Pending.
+**A reply received by phone:** open that guest's **Link** yourself and reply for them.
+
+**Clearing a reply:** delete the guest's **Reply data** cell, then choose **Invitation → Refresh
+lists**. That column is hidden: click the small arrows after the **Check** column's title to show it.
 
 ### Possibly counted twice
 
 If a guest adds someone who also has their own invitation, or two guests add the same name, the
-yellow panel lists them. Nothing is merged automatically. If it's the same person, edit one of the
-replies to remove them.
+**Check** column says so. Nothing is merged automatically. If it's the same person, ask one of them
+to update their reply.
 
 ## Changing a link
 
-Use **More…**:
-
-- **Revoke link**: the link stops working, and you can restore it later.
-- **Issue new link**: creates a new link and stops the old one immediately. The reply is
-  kept. Remember to send the new link.
+- **New link** (for a link sent to the wrong person, or forwarded): select the guest's row(s), then
+  choose **Invitation → New link for selected guests**. The old link stops working at once. The
+  reply is kept. Remember to send the new link.
+- **Stopping a link:** delete the guest's **Name**. Their link stops working, and their row stays
+  for your records. Type the name again to bring the same link back.
 
 ## Event details
 
-Use **Event details** to set the start time, venue (Arabic and English), map link and reply-by date.
-Guests see the time as *provisional* and the venue as *to be confirmed* until you tick
-**final**. The map link appears only with a final venue. Changes show up for guests right away.
-In the venue, the first comma starts a second line for guests: enter
-`قاعة ماجيك، دار ضباط المهندسين بحلوان` and `Magic Hall, Engineers Officers' Club, Helwan`.
-The 3:00 PM start time was confirmed on 18 December 2026, so it is already marked final.
+The **Settings** tab holds what guests see. Changes show up for guests the next time they open
+their link.
 
-The live site reads the venue only from here, in the private database. The public GitHub Pages
-demo has its own copy in `src/invite/demo-api.ts`, so update both if the venue changes.
-For a Google Maps link, paste it without anything after `?`
-(for example, `?g_st=ic` is only a sharing tag).
+| Setting | Notes |
+| --- | --- |
+| **Start time** | For example `15:00` or `3:00 PM`, Cairo time. |
+| **Time is final** | Unticked, guests see the time as *provisional*. |
+| **Venue (Arabic)** / **Venue (English)** | The first comma starts a second line for guests. |
+| **Venue is final** | Unticked, guests see *to be confirmed*, and no venue or map link. |
+| **Map link** | A Google Maps link. Leave out anything after `?` (for example `?g_st=ic`). |
+| **Reply by** | For example `2027-01-15`. |
+| **Invitation address** | The guest page's address. Don't change it unless the site moves. |
 
-**Add to calendar** on the guest page uses these details: a 3-hour entry starting at the
-start time (Cairo time), with the venue and map link once the venue is final, and a reminder the
-day before. If you change the time later, guests who add it again get the same entry updated,
-not a second one.
+If a setting can't be read, the menu commands tell you which one, and guests see the value from
+setup meanwhile (for example 3:00 PM and 15 January).
 
-## Exports
+**Add to calendar** (shown to guests after they say yes) uses these details: a 3-hour entry
+starting at the start time (Cairo time), with the venue and map link once the venue is final, and a
+reminder the day before. If you change the time later, guests who add it again get the same entry
+updated, not a second one.
 
-- **Excel**: one file with an *Attendees* sheet (one row per person coming, with both words) and an
-  *All invitations* sheet (every guest, with status and headcount).
-- **Attendees CSV**: same as the Excel sheet.
-- **All invitations CSV**: every guest, including declined and pending.
-- **WhatsApp links CSV**: see above.
+The public GitHub Pages demo has its own copy of the event details in `src/invite/demo-api.ts`,
+so update that too if the venue changes.
 
-Exports contain personal data. Keep them private and don't upload them to this repository.
+## Keeping it private
+
+- Share the sheet only between the two of you. Don't use "Anyone with the link".
+- Don't download the sheet into this repository, which is public.
+- Anyone who can edit the sheet can see every reply and link. Be careful with copies and exports.
 
 ## After the event
 
-**Delete all guest data** (at the bottom) permanently removes every invitation, reply and word.
-Download a final export first. All links stop working.
+Data deletion is up to you. When you're done, download a copy if you want one
+(**File → Download → Microsoft Excel**) and keep it somewhere private. Then delete the
+spreadsheet in Google Drive and empty Drive's trash. The script goes with it, and every link stops
+working.

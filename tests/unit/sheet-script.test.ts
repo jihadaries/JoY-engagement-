@@ -1,0 +1,196 @@
+// Runs the real apps-script/Code.gs against a stand-in Google Sheet (scripts/fake-apps-script.mjs).
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { beforeEach, describe, expect, it } from "vitest";
+import { createFakeAppsScript, loadSheetScript } from "../../scripts/fake-apps-script.mjs";
+
+type Fake = ReturnType<typeof createFakeAppsScript>;
+let fake: Fake;
+let gs: ReturnType<typeof loadSheetScript>;
+
+const guestsTab = () => fake.book.getSheetByName("Guests")!;
+const header = () => guestsTab().table()[0] as string[];
+const col = (name: string) => header().indexOf(name) + 1;
+const cell = (row: number, name: string) => guestsTab().getRange(row, col(name)).getValue();
+const tokenOf = (row: number) => cell(row, "Link code") as string;
+
+function addGuest(row: number, name: string, language = "", phone = "") {
+  guestsTab().getRange(row, col("Name")).setValue(name);
+  if (language) guestsTab().getRange(row, col("Language")).setValue(language);
+  if (phone) guestsTab().getRange(row, col("Phone")).setValue(phone);
+}
+
+const yes = (token: string, attendees: object[], over: object = {}) => ({
+  action: "rsvp",
+  token,
+  requestId: `req-${Math.random().toString(36).slice(2, 12)}`,
+  expectedVersion: 0,
+  attendance: "yes",
+  attendees,
+  ...over,
+});
+
+beforeEach(() => {
+  fake = createFakeAppsScript();
+  gs = loadSheetScript(fake);
+  gs.setUpSheet();
+  addGuest(2, "نور", "Arabic", "010 1234 5678");
+  addGuest(3, "Alex", "English");
+  addGuest(4, "سارة");
+  addGuest(5, "عمر");
+  gs.createLinks();
+});
+
+describe("setting up", () => {
+  it("is up to date with the source", () => {
+    const out = join(mkdtempSync(join(tmpdir(), "sheet-")), "Code.gs");
+    execFileSync("node", ["scripts/build-sheet-script.mjs"], { env: { ...process.env, SHEET_OUT: out }, stdio: "pipe" });
+    expect(readFileSync(out, "utf8"), "apps-script/Code.gs is stale: run npm run build:sheet").toBe(readFileSync("apps-script/Code.gs", "utf8"));
+  });
+
+  it("creates the tabs, the columns and the settings", () => {
+    expect(fake.book.getSheets().map((s) => s.getName())).toEqual(["Guests", "Settings", "Attending", "Summary", "Log"]);
+    expect(header().slice(0, 3)).toEqual(["Name", "Language", "Phone"]);
+    const settings = fake.book.getSheetByName("Settings")!.table();
+    expect(settings).toContainEqual(["Reply by", "2027-01-15"]);
+    expect(settings).toContainEqual(["Time is final", true]);
+  });
+
+  it("running it again changes nothing that is there", () => {
+    const before = guestsTab().table();
+    gs.setUpSheet();
+    expect(guestsTab().table()).toEqual(before);
+  });
+
+  it("creates a link and a WhatsApp button for each guest", () => {
+    const token = tokenOf(2);
+    expect(token).toMatch(/^[A-Za-z0-9_-]{22}$/);
+    expect(new Set([2, 3, 4, 5].map(tokenOf)).size).toBe(4);
+    expect(cell(2, "Link")).toBe(`https://jihadaries.github.io/JoY-engagement-/invite/#${token}`);
+    const formula = guestsTab().getRange(2, col("WhatsApp")).getFormulas()[0][0];
+    expect(formula).toContain("https://wa.me/201012345678?text=");
+    expect(decodeURIComponent(formula)).toContain("يسعدنا أن ندعوك");
+    expect(cell(2, "Status")).toBe("Waiting");
+    expect(fake.alerts.at(-1)).toContain("Created 4 new links");
+    gs.createLinks();
+    expect(fake.alerts.at(-1)).toContain("already has a link");
+    expect(tokenOf(2)).toBe(token);
+  });
+});
+
+describe("the guest page's requests", () => {
+  it("a link sees only its own invitation", () => {
+    const res = gs.post({ action: "invite", token: tokenOf(4) });
+    expect(res.ok).toBe(true);
+    expect(res.data.invitation).toEqual({ displayName: "سارة", language: "ar" });
+    expect(res.data.rsvp).toBeNull();
+    expect(res.data.event).toMatchObject({ startTime: "15:00", timeIsFinal: true, venueAr: "قاعة ماجيك، دار ضباط المهندسين بحلوان", rsvpDeadline: "2027-01-15" });
+    const text = JSON.stringify(res);
+    for (const other of ["نور", "Alex", "عمر", tokenOf(2), "phone", "household", "notes"]) expect(text).not.toContain(other);
+  });
+
+  it("unknown, malformed and garbled requests reveal nothing", () => {
+    expect(gs.post({ action: "invite", token: "doesNotExist0000000000" })).toEqual({ ok: false, error: "not_found" });
+    expect(gs.post({ action: "invite", token: "short" })).toEqual({ ok: false, error: "not_found" });
+    expect(gs.post("not json")).toEqual({ ok: false, error: "invalid" });
+    expect(gs.post({ action: "delete", token: tokenOf(2) })).toEqual({ ok: false, error: "invalid" });
+    expect(gs.doGet().getContent()).not.toContain("نور");
+  });
+
+  it("saves a reply into the sheet, the Attending tab, the Summary and the Log", () => {
+    const res = gs.post(yes(tokenOf(3), [{ attending: true, wordForYasser: " Kind ", wordForJihad: "Brilliant" }, { name: "Sam", wordForJihad: "Fun" }]));
+    expect(res.ok).toBe(true);
+    expect(res.data.rsvp).toMatchObject({ attendance: "yes", version: 1 });
+    expect(res.data.rsvp.requestId).toBeUndefined();
+    expect(cell(3, "Status")).toBe("Attending");
+    expect(cell(3, "People coming")).toBe(2);
+    expect(cell(3, "Who's coming")).toBe("Alex, Sam");
+    expect(cell(3, "Words for Jihad")).toBe("Alex: Brilliant · Sam: Fun");
+    const attending = fake.book.getSheetByName("Attending")!.table();
+    expect(attending.slice(1).map((r: unknown[]) => r.slice(0, 3))).toEqual([
+      ["Alex", "Alex", "Yes"],
+      ["Sam", "Alex", "No"],
+    ]);
+    expect(fake.book.getSheetByName("Summary")!.table()).toContainEqual(["People coming", 2]);
+    expect(fake.book.getSheetByName("Log")!.table().at(-1)!.slice(1)).toEqual(["Alex", "Replied", "Attending, 2 people"]);
+    // Reopening the link shows the saved reply.
+    expect(gs.post({ action: "invite", token: tokenOf(3) }).data.rsvp.attendees[1].name).toBe("Sam");
+  });
+
+  it("keeps what guests type as plain text, never a formula", () => {
+    gs.post(yes(tokenOf(3), [{ attending: true, wordForYasser: "=IMPORTXML(1)" }, { name: "=HYPERLINK(\"x\")" }]));
+    const range = guestsTab().getRange(3, col("Who's coming"));
+    expect(range.getFormulas()[0][0]).toBe("");
+    expect(range.getValue()).toBe('Alex, =HYPERLINK("x")');
+    const attending = fake.book.getSheetByName("Attending")!;
+    expect(attending.getRange(3, 1).getValue()).toBe('=HYPERLINK("x")');
+    expect(attending.getRange(3, 1).getFormulas()[0][0]).toBe("");
+  });
+
+  it("retries are idempotent, stale edits conflict, and checks run on the server", () => {
+    const body = yes(tokenOf(2), [{ attending: true }]);
+    const first = gs.post(body);
+    expect(gs.post(body).data.rsvp.version).toBe(first.data.rsvp.version);
+    const stale = gs.post({ ...body, requestId: "req-stale-0001" });
+    expect(stale).toMatchObject({ ok: false, error: "conflict", data: { rsvp: { version: 1 } } });
+    const nobody = gs.post(yes(tokenOf(4), [{ attending: false }]));
+    expect(nobody).toMatchObject({ ok: false, error: "invalid", data: { detail: { formError: "nobody_attending" } } });
+    const blank = gs.post(yes(tokenOf(4), [{ attending: true }, { name: " " }]));
+    expect(blank.data.detail.fieldErrors).toEqual({ "1.name": "name_required" });
+    const declined = gs.post({ ...body, requestId: "req-decline-01", expectedVersion: 1, attendance: "no", attendees: [] });
+    expect(declined.data.rsvp).toMatchObject({ attendance: "no", version: 2, attendees: [] });
+    expect(cell(2, "Status")).toBe("Declined");
+    expect(fake.book.getSheetByName("Log")!.table().at(-1)![2]).toBe("Changed reply");
+  });
+
+  it("flags a person added by a relative who also has their own link", () => {
+    gs.post(yes(tokenOf(5), [{ attending: true }, { name: "ساره" }]));
+    expect(cell(5, "Check")).toBe("ساره also has their own link (row 4)");
+  });
+
+  it("limits how often one link can send replies", () => {
+    const results = Array.from({ length: 21 }, (_, i) => gs.post(yes(tokenOf(2), [{ attending: true }], { expectedVersion: i })));
+    expect(results.slice(0, 20).every((r: { ok: boolean }) => r.ok)).toBe(true);
+    expect(results[20]).toEqual({ ok: false, error: "rate_limited" });
+  });
+});
+
+describe("the organizer menu", () => {
+  it("a new link stops the old one and keeps the reply", () => {
+    const old = tokenOf(3);
+    gs.post(yes(old, [{ attending: true }]));
+    fake.select(guestsTab(), [3]);
+    gs.newLinkForSelection();
+    const fresh = tokenOf(3);
+    expect(fresh).not.toBe(old);
+    expect(gs.post({ action: "invite", token: old })).toEqual({ ok: false, error: "not_found" });
+    expect(gs.post({ action: "invite", token: fresh }).data.rsvp.attendance).toBe("yes");
+    expect(cell(3, "Link")).toContain(fresh);
+  });
+
+  it("cancelling the confirmation changes nothing", () => {
+    const old = tokenOf(3);
+    fake.select(guestsTab(), [3]);
+    fake.answerWith("CANCEL");
+    gs.newLinkForSelection();
+    expect(tokenOf(3)).toBe(old);
+  });
+
+  it("deleting a guest's name stops their link", () => {
+    const token = tokenOf(5);
+    guestsTab().getRange(5, col("Name")).setValue("");
+    expect(gs.post({ action: "invite", token })).toEqual({ ok: false, error: "not_found" });
+    gs.refreshLists();
+    expect(cell(5, "Link")).toBe("");
+  });
+
+  it("explains a broken setup instead of failing silently", () => {
+    guestsTab().getRange(1, col("Link code")).setValue("Code");
+    gs.refreshLists();
+    expect(fake.alerts.at(-1)).toContain("missing these columns: Link code");
+    expect(gs.post({ action: "invite", token: "doesNotExist0000000000" })).toEqual({ ok: false, error: "server" });
+    expect(fake.logs.at(-1)).toContain("missing these columns");
+  });
+});

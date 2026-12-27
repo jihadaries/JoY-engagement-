@@ -1,0 +1,351 @@
+// Google Apps Script layer: reads and writes the couple's Google Sheet, answers the guest page
+// (deployed as a web app) and adds the "Invitation" menu. The logic itself is in core.ts.
+// Built into apps-script/Code.gs by `npm run build:sheet`; paste that file into the sheet's
+// Extensions > Apps Script editor (see guides/SETUP.md).
+import {
+  ATTENDING_HEADERS,
+  AUTO_KEYS,
+  DERIVED_KEYS,
+  GUEST_COLUMNS,
+  GUEST_KEYS,
+  SETTINGS,
+  applySubmission,
+  attendingRows,
+  autoValues,
+  duplicateChecks,
+  findByToken,
+  findColumns,
+  inviteResponse,
+  isWellFormedToken,
+  logRow,
+  parseGuests,
+  parseSettings,
+  summaryRows,
+  toResponse,
+  tokenFromHex,
+  type ApiResponse,
+  type Cell,
+  type Columns,
+  type Guest,
+  type Settings,
+} from "./core";
+
+type Sheet = GoogleAppsScript.Spreadsheet.Sheet;
+
+const TZ = "Africa/Cairo";
+const TAB = { guests: "Guests", attending: "Attending", summary: "Summary", settings: "Settings", log: "Log" } as const;
+const LOG_HEADERS = ["When (Cairo time)", "Guest", "What", "Reply"];
+const FILL_COLOR = "#e3ece0";
+const AUTO_COLOR = "#ececec";
+const PROTECTED = "Filled in by the invitation";
+/** Replies one link may send in 10 minutes. Far above any real use; it only stops a runaway loop. */
+const REPLIES_PER_10_MIN = 20;
+
+const book = () => SpreadsheetApp.getActiveSpreadsheet();
+const cairo = (iso: string) => Utilities.formatDate(new Date(iso), TZ, "yyyy-MM-dd HH:mm");
+
+class SetupProblem extends Error {}
+
+interface Table {
+  sheet: Sheet;
+  columns: Columns;
+  rows: Cell[][];
+  guests: Guest[];
+}
+
+function guestTable(): Table {
+  const sheet = book().getSheetByName(TAB.guests);
+  if (!sheet) throw new SetupProblem(`There is no "${TAB.guests}" tab. Use Invitation > Set up the sheet.`);
+  const lastRow = Math.max(sheet.getLastRow(), 1);
+  const lastCol = Math.max(sheet.getLastColumn(), 1);
+  const values = sheet.getRange(1, 1, lastRow, lastCol).getValues() as Cell[][];
+  const found = findColumns(values[0]);
+  if (!found.ok) throw new SetupProblem(`The "${TAB.guests}" tab is missing these columns: ${found.missing.join(", ")}. Use Invitation > Set up the sheet.`);
+  const rows = values.slice(1);
+  return { sheet, columns: found.columns, rows, guests: parseGuests(rows, found.columns) };
+}
+
+function readSettings(): Settings {
+  const sheet = book().getSheetByName(TAB.settings);
+  if (!sheet || sheet.getLastRow() < 1) return parseSettings([]);
+  const tz = book().getSpreadsheetTimeZone();
+  const rows = (sheet.getRange(1, 1, sheet.getLastRow(), 2).getValues() as Cell[][]).map(([label, value]) =>
+    // A date or time someone typed into a cell arrives as a Date: turn it back into text.
+    value instanceof Date ? [label, Utilities.formatDate(value, tz, value.getFullYear() < 1900 ? "HH:mm" : "yyyy-MM-dd")] : [label, value],
+  );
+  return parseSettings(rows);
+}
+
+/** Rewrite the automatic columns, the Attending and Summary tabs from the guests as they are now. */
+function refresh(table: Table, settings: Settings) {
+  const { sheet, columns, rows, guests } = table;
+  if (rows.length) {
+    const byRow = new Map(guests.map((g) => [g.row, g]));
+    const checks = duplicateChecks(guests);
+    const values = rows.map((_, i) => {
+      const g = byRow.get(i + 2);
+      return g ? autoValues(g, settings.address, checks, cairo) : null;
+    });
+    for (const key of DERIVED_KEYS) {
+      const column = values.map((v) => [v ? v[key] : ""]);
+      sheet.getRange(2, columns[key] + 1, column.length, 1).setValues(column);
+    }
+  }
+  const attending = tab(TAB.attending);
+  const people = attendingRows(guests, cairo);
+  if (attending.getLastRow() > 1) attending.getRange(2, 1, attending.getLastRow() - 1, ATTENDING_HEADERS.length).clearContent();
+  attending.getRange(1, 1, 1, ATTENDING_HEADERS.length).setValues([ATTENDING_HEADERS]);
+  if (people.length) attending.getRange(2, 1, people.length, ATTENDING_HEADERS.length).setValues(people);
+  const summary = summaryRows(guests, cairo(new Date().toISOString()));
+  tab(TAB.summary).getRange(1, 1, summary.length, 2).setValues(summary);
+}
+
+function tab(name: string): Sheet {
+  return book().getSheetByName(name) ?? book().insertSheet(name);
+}
+
+/** Random hex digits from Apps Script's secure UUIDs, without each one's version and variant digits. */
+const uuidHex = (u: string) => {
+  const h = u.replace(/-/g, "");
+  return h.slice(0, 12) + h.slice(13, 16) + h.slice(17);
+};
+
+function newToken(taken: Set<string>): string {
+  for (;;) {
+    const hex = uuidHex(Utilities.getUuid()) + uuidHex(Utilities.getUuid()); // 60 random digits, 33 used
+    const token = tokenFromHex(hex);
+    if (!taken.has(token)) return token;
+  }
+}
+
+function writeToken(table: Table, row: number, token: string) {
+  // The apostrophe keeps the code as text, even one that starts with "-".
+  table.sheet.getRange(row, table.columns.token + 1).setValue(`'${token}`);
+}
+
+// ---- The guest page's requests (the web app) ----
+
+function json(r: ApiResponse) {
+  return ContentService.createTextOutput(JSON.stringify(r)).setMimeType(ContentService.MimeType.JSON);
+}
+
+export function doGet() {
+  return ContentService.createTextOutput("This address answers the invitation pages.");
+}
+
+export function doPost(e: GoogleAppsScript.Events.DoPost) {
+  try {
+    const raw = e?.postData?.contents ?? "";
+    if (raw.length > 64 * 1024) return json({ ok: false, error: "invalid" });
+    let body: Record<string, unknown>;
+    try {
+      body = JSON.parse(raw);
+    } catch {
+      return json({ ok: false, error: "invalid" });
+    }
+    if (!body || typeof body !== "object" || !isWellFormedToken(body.token)) return json({ ok: false, error: "not_found" });
+    if (body.action === "invite") return json(invite(body.token));
+    if (body.action === "rsvp") return json(rsvp(body.token, body));
+    return json({ ok: false, error: "invalid" });
+  } catch (err) {
+    // No guest data in the log: only what went wrong.
+    console.error(err instanceof SetupProblem ? err.message : `Request failed: ${(err as Error)?.name ?? "error"}`);
+    return json({ ok: false, error: "server" });
+  }
+}
+
+function invite(token: string): ApiResponse {
+  const guest = findByToken(guestTable().guests, token);
+  if (!guest) return { ok: false, error: "not_found" };
+  return { ok: true, data: inviteResponse(guest, readSettings()) };
+}
+
+function rsvp(token: string, body: Record<string, unknown>): ApiResponse {
+  const cache = CacheService.getScriptCache();
+  const key = `rsvp:${token}`;
+  const count = Number(cache.get(key) ?? "0");
+  if (count >= REPLIES_PER_10_MIN) return { ok: false, error: "rate_limited" };
+  cache.put(key, String(count + 1), 600);
+
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, error: "rate_limited" };
+  try {
+    const table = guestTable();
+    const guest = findByToken(table.guests, token);
+    if (!guest) return { ok: false, error: "not_found" };
+    const firstReply = !guest.reply;
+    const outcome = applySubmission(guest, body, new Date().toISOString());
+    if (outcome.kind === "saved" && outcome.changed) {
+      table.sheet.getRange(guest.row, table.columns.reply + 1).setValue(JSON.stringify(outcome.reply));
+      guest.reply = outcome.reply;
+      // The reply is saved. The lists are a convenience: if they can't be rebuilt, say so in the log.
+      try {
+        refresh(table, readSettings());
+        tab(TAB.log).appendRow(logRow(guest, outcome.reply, cairo(outcome.reply.updatedAt), firstReply));
+      } catch (err) {
+        console.warn(`Saved a reply but couldn't refresh the lists: ${(err as Error)?.message ?? "error"}`);
+      }
+    }
+    return toResponse(outcome);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// ---- The Invitation menu ----
+
+export function onOpen() {
+  SpreadsheetApp.getUi()
+    .createMenu("Invitation")
+    .addItem("Create links for new guests", "createLinks")
+    .addItem("New link for selected guests", "newLinkForSelection")
+    .addItem("Refresh lists", "refreshLists")
+    .addSeparator()
+    .addItem("Set up the sheet", "setUpSheet")
+    .addToUi();
+}
+
+function tell(message: string) {
+  try {
+    SpreadsheetApp.getUi().alert(message);
+  } catch {
+    console.log(message); // run from the script editor, where there is no sheet window
+  }
+}
+
+function withLock(work: () => void) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) return tell("The invitation is busy saving a reply. Please try again in a moment.");
+  try {
+    work();
+  } catch (err) {
+    tell(err instanceof SetupProblem ? err.message : `Something went wrong: ${(err as Error)?.message ?? err}`);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Give every named guest without a link a new one. */
+export function createLinks() {
+  withLock(() => {
+    const table = guestTable();
+    const settings = readSettings();
+    const taken = new Set(table.guests.map((g) => g.token).filter((t): t is string => !!t));
+    let made = 0;
+    for (const g of table.guests) {
+      if (g.token) continue;
+      g.token = newToken(taken);
+      taken.add(g.token);
+      writeToken(table, g.row, g.token);
+      made++;
+    }
+    refresh(table, settings);
+    const problems = settings.problems.length ? `\n\nPlease check the Settings tab:\n${settings.problems.join("\n")}` : "";
+    tell((made ? `Created ${made} new ${made === 1 ? "link" : "links"}. Use the WhatsApp column to send them.` : "Every guest already has a link.") + problems);
+  });
+}
+
+/** Replace the links of the selected guests: their old links stop working, their replies are kept. */
+export function newLinkForSelection() {
+  withLock(() => {
+    const ss = book();
+    if (ss.getActiveSheet().getName() !== TAB.guests) return tell(`Select the guests' rows in the "${TAB.guests}" tab first.`);
+    const rows = new Set<number>();
+    for (const r of ss.getActiveRangeList()?.getRanges() ?? []) for (let i = r.getRow(); i <= r.getLastRow(); i++) if (i > 1) rows.add(i);
+    const table = guestTable();
+    const chosen = table.guests.filter((g) => rows.has(g.row) && g.token);
+    if (!chosen.length) return tell("Select one or more guests who already have a link.");
+    const ui = SpreadsheetApp.getUi();
+    const names = chosen.map((g) => g.name).join(", ");
+    if (ui.alert("New links", `New links for: ${names}.\n\nTheir current links will stop working. Their replies are kept.`, ui.ButtonSet.OK_CANCEL) !== ui.Button.OK) return;
+    const taken = new Set(table.guests.map((g) => g.token).filter((t): t is string => !!t));
+    for (const g of chosen) {
+      g.token = newToken(taken);
+      taken.add(g.token);
+      writeToken(table, g.row, g.token);
+    }
+    refresh(table, readSettings());
+    tell(`Done. Send ${chosen.length === 1 ? "the new link" : "the new links"} with the WhatsApp column.`);
+  });
+}
+
+export function refreshLists() {
+  withLock(() => {
+    const settings = readSettings();
+    refresh(guestTable(), settings);
+    if (settings.problems.length) tell(`Lists refreshed. Please check the Settings tab:\n${settings.problems.join("\n")}`);
+    else book().toast("Lists refreshed.", "Invitation");
+  });
+}
+
+/** Create any missing tabs, columns and settings. Never deletes or overwrites what is there. */
+export function setUpSheet() {
+  withLock(() => {
+    const ss = book();
+    let guests = ss.getSheetByName(TAB.guests);
+    if (!guests) {
+      // A brand-new spreadsheet has one empty tab: use it for the guests.
+      const first = ss.getSheets()[0];
+      guests = ss.getSheets().length === 1 && first.getLastRow() === 0 ? first.setName(TAB.guests) : ss.insertSheet(TAB.guests, 0);
+    }
+    setUpGuests(guests);
+    setUpSettings(tab(TAB.settings));
+    const attending = tab(TAB.attending);
+    attending.getRange(1, 1, 1, ATTENDING_HEADERS.length).setValues([ATTENDING_HEADERS]).setFontWeight("bold");
+    attending.setFrozenRows(1);
+    tab(TAB.summary).setColumnWidth(1, 180);
+    const log = tab(TAB.log);
+    log.getRange(1, 1, 1, LOG_HEADERS.length).setValues([LOG_HEADERS]).setFontWeight("bold");
+    log.setFrozenRows(1);
+    refresh(guestTable(), readSettings());
+    tell(`The sheet is ready.\n\nNext: type your guests' names in the "${TAB.guests}" tab, then use Invitation > Create links for new guests.`);
+  });
+}
+
+function setUpGuests(sheet: Sheet) {
+  const lastCol = Math.max(sheet.getLastColumn(), 1);
+  const headers = (sheet.getRange(1, 1, 1, lastCol).getValues()[0] as Cell[]).map((h) => String(h ?? "").trim().toLowerCase());
+  const empty = headers.every((h) => !h);
+  let next = empty ? 1 : lastCol + 1;
+  for (const key of GUEST_KEYS) {
+    if (headers.includes(GUEST_COLUMNS[key].header.toLowerCase())) continue;
+    sheet.getRange(1, next++).setValue(GUEST_COLUMNS[key].header);
+  }
+  const found = findColumns(sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0] as Cell[]);
+  if (!found.ok) throw new SetupProblem(`Couldn't add the columns: ${found.missing.join(", ")}.`);
+  const cols = found.columns;
+  const max = sheet.getMaxRows();
+  sheet.setFrozenRows(1);
+  sheet.getRange(1, 1, 1, sheet.getLastColumn()).setFontWeight("bold");
+  for (const key of GUEST_KEYS) {
+    const c = GUEST_COLUMNS[key];
+    sheet.getRange(1, cols[key] + 1).setNote(c.note).setBackground(c.fill ? FILL_COLOR : AUTO_COLOR);
+  }
+  // Phone numbers stay as typed (a leading 0 or + isn't dropped).
+  sheet.getRange(2, cols.phone + 1, max - 1, 1).setNumberFormat("@");
+  const list = (values: string[]) => SpreadsheetApp.newDataValidation().requireValueInList(values, true).setAllowInvalid(true).build();
+  sheet.getRange(2, cols.language + 1, max - 1, 1).setDataValidation(list(["Arabic", "English"]));
+  sheet.getRange(2, cols.side + 1, max - 1, 1).setDataValidation(list(["Jihad", "Yasser", "Both"]));
+  sheet.setColumnWidth(cols.name + 1, 180);
+  sheet.setColumnWidth(cols.link + 1, 260);
+  sheet.setColumnWidth(cols.who + 1, 220);
+  sheet.hideColumns(cols.token + 1);
+  sheet.hideColumns(cols.reply + 1);
+  // Typing in an automatic column shows a warning (it would be overwritten anyway).
+  for (const p of sheet.getProtections(SpreadsheetApp.ProtectionType.RANGE)) if (p.getDescription() === PROTECTED) p.remove();
+  for (const key of AUTO_KEYS) sheet.getRange(1, cols[key] + 1, max, 1).protect().setDescription(PROTECTED).setWarningOnly(true);
+}
+
+function setUpSettings(sheet: Sheet) {
+  const existing = sheet.getLastRow() ? (sheet.getRange(1, 1, sheet.getLastRow(), 1).getValues() as Cell[][]).map((r) => String(r[0] ?? "").trim().toLowerCase()) : [];
+  for (const s of Object.values(SETTINGS)) {
+    if (existing.includes(s.label.toLowerCase())) continue;
+    const row = sheet.getLastRow() + 1;
+    sheet.getRange(row, 1).setValue(s.label).setFontWeight("bold");
+    const cell = sheet.getRange(row, 2);
+    if (typeof s.initial === "boolean") cell.insertCheckboxes().setValue(s.initial);
+    else cell.setNumberFormat("@").setValue(s.initial);
+  }
+  sheet.setColumnWidth(1, 160);
+  sheet.setColumnWidth(2, 380);
+}

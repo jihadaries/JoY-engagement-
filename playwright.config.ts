@@ -3,7 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 const PORT = Number(process.env.E2E_PORT ?? 8789);
 export const PAGES_PORT = Number(process.env.E2E_PAGES_PORT ?? 8791);
 
-// The tests share one seeded throwaway database and change guests' replies, so they run in order.
+// The tests share one stand-in Google Sheet and change guests' replies, so they run in order.
 export default defineConfig({
   testDir: "tests/e2e",
   fullyParallel: false,
@@ -21,7 +21,8 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: "node scripts/e2e-server.mjs",
+      // The live invitation with a stand-in Google Sheet running the real apps-script/Code.gs.
+      command: "node scripts/sheet-mock.mjs",
       url: `http://127.0.0.1:${PORT}/`,
       reuseExistingServer: false,
       timeout: 180_000,

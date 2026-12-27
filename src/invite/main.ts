@@ -179,6 +179,12 @@ async function boot() {
 
   const token = tokenFromLocation();
   if (!token) return showInvalid("invalid");
+  // The link code lives after the #. In-page links (#rsvp, #invitation) replace it as they scroll;
+  // put it straight back, so reloading or saving the page keeps the guest's own invitation.
+  if (location.hash === `#${token}`)
+    addEventListener("hashchange", () => {
+      if (location.hash !== `#${token}`) history.replaceState(history.state, "", `${location.pathname}${location.search}#${token}`);
+    });
 
   const result = await loadInvite(token);
   if (!result.ok) return showInvalid(result.kind === "not_found" ? "invalid" : "error");

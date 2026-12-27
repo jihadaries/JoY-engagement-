@@ -20,7 +20,7 @@ test("Arabic guest sees their name, opens the envelope and declines", async ({ p
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
 
   await page.locator("#rsvp").scrollIntoViewIfNeeded();
-  // The 3:00 PM start was confirmed (migration 0002), so it is no longer marked provisional.
+  // The 3:00 PM start is confirmed in the sheet's Settings, so it is not marked provisional.
   await expect(page.locator("#eventTime")).toHaveText("٣:٠٠ مساءً");
   // Add to calendar is offered after a "yes" only, not in the event details.
   await expect(page.locator(".event-actions [data-calendar]")).toHaveCount(0);
@@ -108,15 +108,15 @@ test("a guest can reply for others without attending, and blank names are caught
 
 test("unknown and malformed links show the invalid-link screen and reveal nothing", async ({ page }) => {
   for (const token of ["doesNotExist0000000000", "short"]) {
-    await page.goto(`/invite/${token}`);
+    await page.goto(`/invite/#${token}`);
     await expect(page.locator("#invalid")).toBeVisible();
     await expect(page.locator("#rsvpForm")).toBeHidden();
     await expect(page.locator("#welcome")).not.toContainText(/نور|Alex|سارة|عمر/);
   }
 });
 
-test("works at 320px and with reduced motion", async ({ browser, clientIp }) => {
-  const context = await browser.newContext({ viewport: { width: 320, height: 640 }, reducedMotion: "reduce", extraHTTPHeaders: { "CF-Connecting-IP": clientIp } });
+test("works at 320px and with reduced motion", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 320, height: 640 }, reducedMotion: "reduce" });
   const page = await context.newPage();
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));

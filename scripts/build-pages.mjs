@@ -10,7 +10,19 @@ import { existsSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSyn
 const OUT = process.env.PAGES_OUT ?? "docs";
 const PAGES_URL = (process.env.PAGES_URL ?? `https://jihadaries.github.io/JoY-engagement-/${OUT.replace(/^docs\/?/, "")}`).replace(/\/?$/, "/");
 
-execFileSync("npx", ["vite", "build", "--mode", "pages"], { stdio: "inherit", env: { ...process.env, PAGES_OUT: OUT } });
+// Building the demo empties docs/: keep the live invitation (docs/invite/) out of the way meanwhile.
+const LIVE = "docs/invite";
+const STASH = ".live-stash";
+const stash = OUT === "docs" && existsSync(LIVE);
+if (stash) {
+  rmSync(STASH, { recursive: true, force: true });
+  renameSync(LIVE, STASH);
+}
+try {
+  execFileSync("npx", ["vite", "build", "--mode", "pages"], { stdio: "inherit", env: { ...process.env, PAGES_OUT: OUT } });
+} finally {
+  if (stash) renameSync(STASH, LIVE);
+}
 
 renameSync(`${OUT}/invite.html`, `${OUT}/index.html`);
 const html = readFileSync(`${OUT}/index.html`, "utf8")
@@ -18,6 +30,5 @@ const html = readFileSync(`${OUT}/index.html`, "utf8")
   .replace(/(property="og:url" content=")[^"]*"/, `$1${PAGES_URL}"`);
 writeFileSync(`${OUT}/index.html`, html);
 // Cloudflare-only files from public/ mean nothing on GitHub Pages.
-for (const f of ["_headers"]) if (existsSync(`${OUT}/${f}`)) rmSync(`${OUT}/${f}`);
 if (OUT === "docs") writeFileSync("docs/.nojekyll", "");
 console.log(`GitHub Pages demo built in ${OUT}/:`, readdirSync(OUT).join(", "));
