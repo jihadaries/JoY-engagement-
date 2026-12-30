@@ -25,7 +25,7 @@ rmSync(OUT, { recursive: true, force: true });
 if (!/^var JY\s*=/m.test(bundle)) throw new Error("unexpected bundle shape");
 
 // Apps Script only sees top-level functions: menus, triggers and the web app call these.
-const entry = ["doGet", "doPost", "onOpen", "createLinks", "newLinkForSelection", "refreshLists", "setUpSheet"];
+const entry = ["doGet", "doPost", "onOpen", "onEdit", "createLinks", "newLinkForSelection", "refreshLists", "setUpSheet"];
 const stubs = entry.map((f) => `function ${f}(e) {\n  return JY.${f}(e);\n}`).join("\n");
 
 const header = `// Jihad & Yasser's engagement invitation: the Google Sheet's script.

@@ -19,6 +19,8 @@ export const GUEST_COLUMNS = {
   side: { header: "Side", fill: true, note: "Jihad, Yasser or Both. Optional." },
   household: { header: "Household", fill: true, note: "Optional, for your own grouping. Guests never see it." },
   notes: { header: "Notes", fill: true, note: "Optional, private notes. Guests never see them." },
+  // Optional, so a sheet set up before it existed keeps working until "Set up the sheet" adds it.
+  newLink: { header: "New link", fill: true, optional: true, note: "Tick to replace this guest's link: the old one stops working at once, the reply is kept." },
   id: { header: "Guest ID", fill: false, note: "A short ID for each guest, given with their first link and never changed." },
   link: { header: "Link", fill: false, note: "The guest's personal invitation. Filled by Invitation > Create links." },
   whatsapp: { header: "WhatsApp", fill: false, note: "Opens WhatsApp with the invitation message ready to send." },
@@ -41,14 +43,16 @@ type Kept = "id" | "token" | "reply";
 export const DERIVED_KEYS = AUTO_KEYS.filter((k): k is Exclude<(typeof AUTO_KEYS)[number], Kept> => k !== "id" && k !== "token" && k !== "reply");
 export type Columns = Record<GuestKey, number>;
 
-/** Map each column to its position (0-based) from the header row. Returns the missing headers, if any. */
+/** Map each column to its position (0-based) from the header row. Returns the missing required headers, if any. */
 export function findColumns(headers: Cell[]): { ok: true; columns: Columns } | { ok: false; missing: string[] } {
   const norm = headers.map((h) => cleanText(String(h ?? "")).toLowerCase());
   const columns = {} as Columns;
   const missing: string[] = [];
   for (const key of GUEST_KEYS) {
-    const i = norm.indexOf(GUEST_COLUMNS[key].header.toLowerCase());
-    if (i < 0) missing.push(GUEST_COLUMNS[key].header);
+    const c: { header: string; optional?: boolean } = GUEST_COLUMNS[key];
+    const i = norm.indexOf(c.header.toLowerCase());
+    // A missing optional column is -1.
+    if (i < 0 && !c.optional) missing.push(c.header);
     else columns[key] = i;
   }
   return missing.length ? { ok: false, missing } : { ok: true, columns };

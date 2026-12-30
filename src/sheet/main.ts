@@ -235,33 +235,48 @@ function withLock(work: () => void) {
   }
 }
 
-/** Give every named guest without a link a new one. */
+/** Give each named guest without an ID one, and each without a link a new one. Returns how many links were made. */
+function addMissingLinks(table: Table): number {
+  const taken = new Set(table.guests.map((g) => g.token).filter((t): t is string => !!t));
+  // Each named guest gets a guest ID once, with their first link (or now, if they had one before IDs).
+  const unnumbered = table.guests.filter((g) => !g.id);
+  nextGuestIds(table.guests, unnumbered.length).forEach((id, i) => {
+    unnumbered[i].id = id;
+    table.sheet.getRange(unnumbered[i].row, table.columns.id + 1).setValue(id);
+  });
+  let made = 0;
+  for (const g of table.guests) {
+    if (g.token) continue;
+    g.token = newToken(taken);
+    taken.add(g.token);
+    writeToken(table, g.row, g.token);
+    made++;
+  }
+  return made;
+}
+
+/** New links for these guests: their old links stop working, their replies are kept. */
+function replaceLinks(table: Table, chosen: Guest[]) {
+  const taken = new Set(table.guests.map((g) => g.token).filter((t): t is string => !!t));
+  for (const g of chosen) {
+    g.token = newToken(taken);
+    taken.add(g.token);
+    writeToken(table, g.row, g.token);
+  }
+}
+
 export function createLinks() {
   withLock(() => {
     const table = guestTable();
     const settings = readSettings();
-    const taken = new Set(table.guests.map((g) => g.token).filter((t): t is string => !!t));
-    // Each named guest gets a guest ID once, with their first link (or now, if they had one before IDs).
-    const unnumbered = table.guests.filter((g) => !g.id);
-    nextGuestIds(table.guests, unnumbered.length).forEach((id, i) => {
-      unnumbered[i].id = id;
-      table.sheet.getRange(unnumbered[i].row, table.columns.id + 1).setValue(id);
-    });
-    let made = 0;
-    for (const g of table.guests) {
-      if (g.token) continue;
-      g.token = newToken(taken);
-      taken.add(g.token);
-      writeToken(table, g.row, g.token);
-      made++;
-    }
+    const made = addMissingLinks(table);
     refresh(table, settings);
     const problems = settings.problems.length ? `\n\nPlease check the Settings tab:\n${settings.problems.join("\n")}` : "";
     tell((made ? `Created ${made} new ${made === 1 ? "link" : "links"}. Use the WhatsApp column to send them.` : "Every guest already has a link.") + problems);
   });
 }
 
-/** Replace the links of the selected guests: their old links stop working, their replies are kept. */
+/** Replace the links of the selected guests, after asking. */
 export function newLinkForSelection() {
   withLock(() => {
     const ss = book();
@@ -274,15 +289,48 @@ export function newLinkForSelection() {
     const ui = SpreadsheetApp.getUi();
     const names = chosen.map((g) => g.name).join(", ");
     if (ui.alert("New links", `New links for: ${names}.\n\nTheir current links will stop working. Their replies are kept.`, ui.ButtonSet.OK_CANCEL) !== ui.Button.OK) return;
-    const taken = new Set(table.guests.map((g) => g.token).filter((t): t is string => !!t));
-    for (const g of chosen) {
-      g.token = newToken(taken);
-      taken.add(g.token);
-      writeToken(table, g.row, g.token);
-    }
+    replaceLinks(table, chosen);
     refresh(table, readSettings());
     tell(`Done. Send ${chosen.length === 1 ? "the new link" : "the new links"} with the WhatsApp column.`);
   });
+}
+
+/**
+ * Runs on every edit made by a person, including from the Sheets app on a phone, where the
+ * Invitation menu doesn't appear. Typing a guest creates their link and ID; ticking "New link"
+ * replaces the link; any change to the guests or the settings refreshes the lists. Shows nothing:
+ * phones can't show dialogs. If the invitation is busy, the next edit or reply catches up.
+ */
+export function onEdit(e: GoogleAppsScript.Events.SheetsOnEdit) {
+  const edited = e?.range;
+  if (!edited) return;
+  const tabName = edited.getSheet().getName();
+  if (tabName !== TAB.guests && tabName !== TAB.settings) return;
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return;
+  try {
+    const table = guestTable();
+    if (tabName === TAB.guests && table.columns.newLink >= 0) {
+      const col = table.columns.newLink + 1;
+      const first = edited.getRow();
+      const last = first + edited.getNumRows() - 1;
+      if (edited.getColumn() <= col && col <= edited.getColumn() + edited.getNumColumns() - 1 && last > 1) {
+        const top = Math.max(first, 2);
+        const boxes = table.sheet.getRange(top, col, last - top + 1, 1);
+        const ticked = new Set((boxes.getValues() as Cell[][]).flatMap((r, i) => (r[0] === true ? [top + i] : [])));
+        if (ticked.size) {
+          replaceLinks(table, table.guests.filter((g) => ticked.has(g.row) && g.token));
+          for (const row of ticked) table.sheet.getRange(row, col).setValue(false);
+        }
+      }
+    }
+    addMissingLinks(table);
+    refresh(table, readSettings());
+  } catch (err) {
+    console.warn(err instanceof SetupProblem ? err.message : `Edit not processed: ${(err as Error)?.name ?? "error"}`);
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 export function refreshLists() {
@@ -347,6 +395,8 @@ function setUpGuests(sheet: Sheet) {
   const list = (values: string[]) => SpreadsheetApp.newDataValidation().requireValueInList(values, true).setAllowInvalid(true).build();
   sheet.getRange(2, cols.language + 1, max - 1, 1).setDataValidation(list(["Arabic", "English"]));
   sheet.getRange(2, cols.side + 1, max - 1, 1).setDataValidation(list(["Jihad", "Yasser", "Both"]));
+  // The "New link" column is a column of checkboxes.
+  sheet.getRange(2, cols.newLink + 1, max - 1, 1).insertCheckboxes();
   sheet.setColumnWidth(cols.name + 1, 180);
   sheet.setColumnWidth(cols.link + 1, 260);
   sheet.setColumnWidth(cols.who + 1, 220);

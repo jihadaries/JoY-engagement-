@@ -7,6 +7,10 @@ In the **Guests** tab you fill in the **green** columns. The **grey** columns ar
 invitation and are rewritten each time, so don't type in them (the sheet warns you if you try).
 Hover over a column's title for a short explanation.
 
+**On a phone:** everything below works in the Google Sheets app, except the **Invitation** menu,
+which only appears on a computer. You don't need it: links are created as you type, and the
+**New link** checkbox replaces a link. The menu does the same things on a computer.
+
 ## Adding guests
 
 Each **person** gets their own link: one row per person. Household members can each have their
@@ -20,12 +24,14 @@ own invitation, and one person can also reply for others in their household.
 | **Side** | **Jihad**, **Yasser** or **Both**. Optional, for your own lists. |
 | **Household** | Optional, for your own grouping. Guests never see it. |
 | **Notes** | Optional, private. Guests never see them. |
+| **New link** | A checkbox. Tick it only to replace a guest's link (see *Changing a link*). |
 
 You can paste many rows at once, for example from another sheet. Adding, sorting and filtering
 rows is fine. Keep each guest on a single row.
 
-Then choose **Invitation → Create links for new guests**. Every guest with a name and no link
-gets one. Guests who already have a link keep it.
+As soon as you type a guest's name, their **Link**, **Guest ID** and **WhatsApp** button fill in,
+usually within a few seconds. Guests who already have a link keep it. On a computer,
+**Invitation → Create links for new guests** does the same for any guest still without a link.
 
 ## Sending links
 
@@ -59,7 +65,7 @@ Replies appear in the sheet within seconds.
 
 | Status | Meaning |
 | --- | --- |
-| No link yet | Use **Invitation → Create links for new guests**. |
+| No link yet | Usually fills in within seconds. If not, edit any cell of the row again, or use **Invitation → Create links for new guests** on a computer. |
 | Waiting | Link created, no reply yet. |
 | Attending | **People coming** shows how many. **Who's coming** lists them. "(not coming themselves)" marks a guest who replied for others but isn't coming. |
 | Declined | Nobody from this invitation is coming. |
@@ -77,8 +83,8 @@ request shown to guests, not a lock.
 
 **A reply received by phone:** open that guest's **Link** yourself and reply for them.
 
-**Clearing a reply:** delete the guest's **Reply data** cell, then choose **Invitation → Refresh
-lists**. That column is hidden: click the small arrows between the column titles where it was hidden to show it.
+**Clearing a reply:** delete the guest's **Reply data** cell. The lists update on their own
+(on a computer, **Invitation → Refresh lists** does it at once). That column is hidden: click the small arrows between the column titles where it was hidden to show it.
 
 ### Possibly counted twice
 
@@ -88,9 +94,11 @@ to update their reply.
 
 ## Changing a link
 
-- **New link** (for a link sent to the wrong person, or forwarded): select the guest's row(s), then
-  choose **Invitation → New link for selected guests**. The old link stops working at once. The
-  reply is kept. Remember to send the new link.
+- **New link** (for a link sent to the wrong person, or forwarded): tick the guest's **New link**
+  checkbox. There's no confirmation: the tick is the action. The old link stops working at once,
+  the reply is kept, and the box unticks itself when the new link is ready. Remember to send the
+  new link. On a computer you can also select the rows and use **Invitation → New link for
+  selected guests**, which asks first.
 - **Stopping a link:** delete the guest's **Name**. Their link stops working, and their row stays
   for your records. Type the name again to bring the same link back.
 

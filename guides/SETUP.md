@@ -80,13 +80,13 @@ minutes. The URL is not secret, but it is only useful with a guest's link code.
 
 ## 6. Try it before sending
 
-1. In **Guests**, add yourself as a guest: type your name in **Name**.
-2. Choose **Invitation → Create links for new guests**.
-3. Open your **Link** on your phone. Open the envelope, scroll the story and reply.
-4. Check that **Status**, **Who's coming**, **Words** and the **Attending**, **Words** and **Summary**
+1. In **Guests**, add yourself as a guest: type your name in **Name**. Your link appears within a
+   few seconds.
+2. Open your **Link** on your phone. Open the envelope, scroll the story and reply.
+3. Check that **Status**, **Who's coming**, **Words** and the **Attending**, **Words** and **Summary**
    tabs show your reply.
-5. Try it on an iPhone (Safari) and an Android phone, in both languages.
-6. Delete your test row (or keep yourselves as guests).
+4. Try it on an iPhone (Safari) and an Android phone, in both languages.
+5. Delete your test row (or keep yourselves as guests).
 
 Then follow [ORGANIZER.md](ORGANIZER.md) to add everyone and send the links.
 
@@ -104,6 +104,10 @@ If you skip step 2, the guest page keeps using the old version.
 3. Choose **Invitation → Set up the sheet** again, then **Invitation → Create links for new guests**.
    This adds any new columns and tabs, and gives every guest their ID. Nothing is deleted, and no
    one's link changes.
+
+These steps need a computer: the Sheets app on a phone has no **Extensions** menu. Day-to-day
+work (adding guests, sending links, reading replies) works on a phone, see
+[ORGANIZER.md](ORGANIZER.md).
 
 ## Good to know
 
