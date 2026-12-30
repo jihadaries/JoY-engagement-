@@ -38,10 +38,17 @@ their reply, so send it only to them.
 
 ## The surprise word
 
-Each person coming can give one word that starts with «ج» or «ي». Guests see why only on the
-day. The page and the sheet both check the word: one word, Arabic letters only (diacritics are
-fine), at most 20 letters. A word is optional, so a guest who can't think of one can still reply.
-Every person a guest adds gets their own word.
+Each person coming can give one word. Guests see why only on the day.
+
+- Guests whose invitation is in **Arabic** are asked for an Arabic word starting with «ج» or «ي».
+- Guests whose invitation is in **English** are asked for an English word starting with **J** or **Y**.
+
+Either kind is accepted from anyone, so a guest who switches language never loses their word. The
+**Words** tab can therefore hold both Arabic and English words.
+
+The page and the sheet both check the word: one word, letters only (Arabic diacritics are fine),
+at most 20 letters. A word is optional, so a guest who can't think of one can still reply. Every
+person a guest adds gets their own word.
 
 Each guest has a **Guest ID** (G001, G002…), given with their first link and never changed. The
 people a guest adds are numbered after it: G001-2, G001-3…

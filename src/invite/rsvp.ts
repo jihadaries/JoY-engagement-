@@ -109,7 +109,8 @@ export function createRsvp(opts: { token: string; displayName: string; existing:
     if (err === "name_required") return "errName";
     if (err === "word_letter") return "errWordLetter";
     if (err === "word_multiple") return "errWordMultiple";
-    if (err === "word_not_arabic") return "errWordArabic";
+    // "word_not_arabic" is the name an earlier version of the sheet's script gives it.
+    if (err === "word_chars" || (err as string) === "word_not_arabic") return "errWordChars";
     return "errLong";
   }
 
@@ -163,21 +164,23 @@ export function createRsvp(opts: { token: string; displayName: string; existing:
   function wordField(person: Person, index: number): HTMLElement[] {
     const id = `p${person.key}-word`;
     const key = `${index}.word`;
+    const L = lang();
     const label = document.createElement("label");
     label.htmlFor = id;
-    label.textContent = t(lang(), "wordLabel");
+    label.textContent = t(L, "wordLabel");
     const input = document.createElement("input");
     input.id = id;
     input.type = "text";
     input.className = "word-input";
-    input.dir = "rtl";
-    input.lang = "ar";
+    // Arabic words on the Arabic page; on the English page the field follows what is typed.
+    input.dir = L === "ar" ? "rtl" : "auto";
+    input.lang = L;
     input.value = person.word;
     input.autocomplete = "off";
     input.spellcheck = false;
     input.setAttribute("autocapitalize", "off");
     input.setAttribute("enterkeyhint", "done");
-    input.placeholder = t(lang(), "wordPlaceholder");
+    input.placeholder = t(L, "wordPlaceholder");
     input.maxLength = LIMITS.wordMax;
     const feedback = document.createElement("p");
     feedback.id = `${id}-feedback`;
@@ -186,7 +189,6 @@ export function createRsvp(opts: { token: string; displayName: string; existing:
     input.setAttribute("aria-describedby", feedback.id);
 
     const show = () => {
-      const L = lang();
       // Re-checked on every render too, so removing someone above doesn't hide this person's error.
       const live = person.wordTyped ? checkWord(person.word) : null;
       const err = state.fieldErrors[key] ?? (live && !live.ok ? live.error : undefined);

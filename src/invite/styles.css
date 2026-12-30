@@ -236,8 +236,9 @@ html[lang="ar"] .event-date strong { font: 400 54px/1.25 "Noto Naskh Arabic", se
 .person input[readonly] { background: #f2f0e8; color: var(--muted); }
 .person input[aria-invalid="true"] { border-color: #a0412d; margin-bottom: 4px; }
 .field-error { color: #8f3624; font: 16px var(--ui); margin: 0 0 12px; }
-/* The surprise word is always Arabic, whatever the page's language. */
-.person input.word-input { direction: rtl; text-align: right; font-family: "Noto Naskh Arabic", "Geeza Pro", system-ui, sans-serif; font-size: 18px; }
+/* The surprise word: Arabic on the Arabic page, English (J or Y) on the English page. */
+.person input.word-input { font-size: 18px; }
+html[lang="ar"] .person input.word-input { direction: rtl; text-align: right; }
 .person input.word-input[aria-invalid="true"], .person input.word-input.is-valid { margin-bottom: 4px; }
 .person input.word-input.is-valid { border-color: var(--sage); }
 .word-feedback { font: 16px/1.6 var(--ui); margin: 0 0 12px; }

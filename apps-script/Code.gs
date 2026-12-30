@@ -105,13 +105,18 @@ var JY = (function(exports) {
 	}
 	var ARABIC_LETTER = "ء-غف-ي";
 	var ARABIC_WORD = new RegExp(`^[${ARABIC_LETTER}][${ARABIC_LETTER}ً-ٰٕ]*$`);
+	var ENGLISH_WORD = /^[A-Za-z]+$/;
 	var LOOKALIKES = {
 		"ی": "ي",
 		"ک": "ك"
 	};
 	/**
-	* The surprise word: exactly one word of Arabic letters (diacritics allowed), starting with ج or ي,
-	* at most 20 characters. Empty is allowed (the word is optional): `{ ok: true, word: null }`.
+	* The surprise word: exactly one word, at most 20 characters, either
+	* - Arabic letters (diacritics allowed) starting with ج or ي, or
+	* - English letters starting with J or Y (either case).
+	* J and Y are Jihad's and Yasser's initials, as ج and ي are in Arabic. Either kind is accepted
+	* whatever the page's language, so switching language never makes a word invalid.
+	* Empty is allowed (the word is optional): `{ ok: true, word: null }`.
 	*/
 	function checkWord(input) {
 		const word = cleanText(input).replace(/[\u06CC\u06A9]/g, (c) => LOOKALIKES[c]);
@@ -123,13 +128,19 @@ var JY = (function(exports) {
 			ok: false,
 			error: "word_multiple"
 		};
-		if (!ARABIC_WORD.test(word)) return {
+		if (ARABIC_WORD.test(word)) {
+			if (word[0] !== "ج" && word[0] !== "ي") return {
+				ok: false,
+				error: "word_letter"
+			};
+		} else if (ENGLISH_WORD.test(word)) {
+			if (!/^[jy]/i.test(word)) return {
+				ok: false,
+				error: "word_letter"
+			};
+		} else return {
 			ok: false,
-			error: "word_not_arabic"
-		};
-		if (word[0] !== "ج" && word[0] !== "ي") return {
-			ok: false,
-			error: "word_letter"
+			error: "word_chars"
 		};
 		if (textLength(word) > LIMITS.wordMax) return {
 			ok: false,

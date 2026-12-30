@@ -41,7 +41,7 @@ test("a reply from the page lands in the sheet's tabs", async ({ page, request }
   await openInvite(page, GUESTS.alex);
   await page.locator("#rsvp").scrollIntoViewIfNeeded();
   await page.getByRole("radio", { name: "Joyfully attending" }).check();
-  await page.locator(".person").first().getByLabel("A word starting with «ج» or «ي»").fill("جرس");
+  await page.locator(".person").first().getByLabel("A word starting with J or Y").fill("Jasmine");
   await page.getByRole("button", { name: "Add another person" }).click();
   await page.locator(".person").nth(1).getByLabel("Name").fill("Sam");
   await page.getByRole("button", { name: /Confirm response/ }).click();
@@ -53,8 +53,8 @@ test("a reply from the page lands in the sheet's tabs", async ({ page, request }
   const alex = rows.find((r) => r[header.indexOf("Name")] === "Alex")!;
   expect(alex[header.indexOf("Status")]).toBe("Attending");
   expect(alex[header.indexOf("Who's coming")]).toBe("Alex, Sam");
-  expect(alex[header.indexOf("Words")]).toBe("Alex: جرس");
+  expect(alex[header.indexOf("Words")]).toBe("Alex: Jasmine");
   expect(tabs.Attending).toContainEqual(expect.arrayContaining(["Sam", "Alex", "No"]));
-  expect(tabs.Words).toContainEqual([alex[header.indexOf("Guest ID")], "Alex", "", "جرس", "Attending", expect.any(String)]);
+  expect(tabs.Words).toContainEqual([alex[header.indexOf("Guest ID")], "Alex", "", "Jasmine", "Attending", expect.any(String)]);
   expect((tabs.Log as string[][]).at(-1)!.slice(1)).toEqual(["Alex", "Replied", "Attending, 2 people"]);
 });

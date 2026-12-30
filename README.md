@@ -102,5 +102,5 @@ The text lives in `src/invite/i18n.ts`. New strings need their review before lau
 On 18 December 2026 the couple rewrote the story lines for Jihad and Yasser, the invitation line,
 the tagline's English and the reply wording ("confirm"); those are their own words.
 On 27 December 2026 they replaced the two word questions with one surprise word starting with
-«ج» or «ي», with its Arabic wording and messages. The English version of that section is a draft
-awaiting their approval.
+«ج» or «ي», with its Arabic wording and messages. On 30 December 2026 they approved the English
+version: English guests choose a word starting with J or Y.

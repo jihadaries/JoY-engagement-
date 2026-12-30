@@ -65,7 +65,7 @@ describe("validateRsvp", () => {
   });
 
   it("rejects formula-like words outright", () => {
-    expect(validateRsvp({ attendance: "yes", attendees: [me({ word: "=SUM(A1)" })] }, "x").fieldErrors).toEqual({ "0.word": "word_not_arabic" });
+    expect(validateRsvp({ attendance: "yes", attendees: [me({ word: "=SUM(A1)" })] }, "x").fieldErrors).toEqual({ "0.word": "word_chars" });
   });
 });
 
@@ -78,6 +78,11 @@ describe("the surprise word", () => {
     expect(ok("\u06CCاسمین")).toEqual({ ok: true, word: "ياسمين" });
     expect(ok("جو\u06A9")).toEqual({ ok: true, word: "جوك" });
   });
+  it("also accepts one English word starting with J or Y, in either case", () => {
+    for (const w of ["Journey", "jasmine", "Yellow", "yacht", "J", "YES"]) expect(ok(w), w).toEqual({ ok: true, word: w });
+    expect(ok("Journey Home")).toEqual({ ok: false, error: "word_multiple" });
+    expect(ok("J" + "a".repeat(LIMITS.wordMax))).toEqual({ ok: false, error: "word_too_long" });
+  });
   it("is optional: empty or spaces mean no word", () => {
     expect(ok("")).toEqual({ ok: true, word: null });
     expect(ok("   ")).toEqual({ ok: true, word: null });
@@ -85,11 +90,14 @@ describe("the surprise word", () => {
   });
   it("names the problem: more than one word, not Arabic, the wrong first letter, too long", () => {
     expect(ok("جرس يمامة")).toEqual({ ok: false, error: "word_multiple" });
-    expect(ok("jasmine")).toEqual({ ok: false, error: "word_not_arabic" });
-    expect(ok("جرس!")).toEqual({ ok: false, error: "word_not_arabic" });
-    expect(ok("ج٣")).toEqual({ ok: false, error: "word_not_arabic" });
-    expect(ok("جـرس")).toEqual({ ok: false, error: "word_not_arabic" });
-    expect(ok("َجرس")).toEqual({ ok: false, error: "word_not_arabic" });
+    expect(ok("jasmine!")).toEqual({ ok: false, error: "word_chars" });
+    expect(ok("Jاسمين")).toEqual({ ok: false, error: "word_chars" });
+    expect(ok("jé")).toEqual({ ok: false, error: "word_chars" });
+    expect(ok("book")).toEqual({ ok: false, error: "word_letter" });
+    expect(ok("جرس!")).toEqual({ ok: false, error: "word_chars" });
+    expect(ok("ج٣")).toEqual({ ok: false, error: "word_chars" });
+    expect(ok("جـرس")).toEqual({ ok: false, error: "word_chars" });
+    expect(ok("َجرس")).toEqual({ ok: false, error: "word_chars" });
     expect(ok("بيت")).toEqual({ ok: false, error: "word_letter" });
     expect(ok("الجزيرة")).toEqual({ ok: false, error: "word_letter" });
     expect(ok("ج" + "ر".repeat(LIMITS.wordMax))).toEqual({ ok: false, error: "word_too_long" });
