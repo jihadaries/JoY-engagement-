@@ -154,7 +154,7 @@ export function findByToken(guests: Guest[], token: string): Guest | null {
 // ---- The Settings tab ----
 
 export const SETTINGS = {
-  address: { label: "Invitation address", initial: "https://jihadaries.github.io/JoY-engagement-/invite/" },
+  address: { label: "Invitation address", initial: "https://jihadaries.github.io/JoY/" },
   startTime: { label: "Start time", initial: "15:00" },
   timeIsFinal: { label: "Time is final", initial: true },
   venueAr: { label: "Venue (Arabic)", initial: "قاعة ماجيك، دار ضباط المهندسين بحلوان" },

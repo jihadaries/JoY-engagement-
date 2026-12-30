@@ -2,9 +2,9 @@
 
 The invitation has two parts:
 
-- **The guest page** is served by GitHub Pages at `https://jihadaries.github.io/JoY-engagement-/invite/`.
+- **The guest page** is served by GitHub Pages at `https://jihadaries.github.io/JoY/`.
   It holds no guest data. Each guest's link ends with a private code after `#`, for example
-  `…/invite/#Xy3…`. The page sends that code only to your Google Sheet, which answers with that
+  `…/JoY/#Xy3…`. The page sends that code only to your Google Sheet, which answers with that
   one guest's invitation.
 - **Your Google Sheet** is the guest list and collects the replies. A small script inside it
   (`apps-script/Code.gs` in this repository) answers the guest page and adds an **Invitation** menu.
@@ -25,7 +25,7 @@ Setup takes about 10 minutes. Use the Google account that should own the guest l
 
 1. In the sheet, choose **Extensions → Apps Script**. A new tab opens with a file called `Code.gs`.
 2. Delete everything in that file.
-3. Open [apps-script/Code.gs](https://raw.githubusercontent.com/jihadaries/JoY-engagement-/main/apps-script/Code.gs),
+3. Open [apps-script/Code.gs](https://raw.githubusercontent.com/jihadaries/JoY/main/apps-script/Code.gs),
    select all of it, copy it, and paste it into the editor.
 4. Click **Save** (the disk icon). You can name the project *Invitation*.
 
@@ -72,10 +72,10 @@ It does not open the sheet to anyone: the script answers only with that one gues
 Send the Web app URL to your developer. If you are the developer, put it in `live.config.json`:
 
 ```json
-{ "sheetApi": "https://script.google.com/macros/s/…/exec", "siteUrl": "https://jihadaries.github.io/JoY-engagement-/invite/" }
+{ "sheetApi": "https://script.google.com/macros/s/…/exec", "siteUrl": "https://jihadaries.github.io/JoY/" }
 ```
 
-Then run `npm run build:live` and commit `docs/invite/`. GitHub Pages publishes it within a few
+Then run `npm run build:live` and commit `docs/`. GitHub Pages publishes it within a few
 minutes. The URL is not secret, but it is only useful with a guest's link code.
 
 ## 6. Try it before sending

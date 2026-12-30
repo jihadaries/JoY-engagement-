@@ -64,7 +64,7 @@ describe("settings", () => {
       ["Venue is final", false],
     ]);
     expect(s.problems).toEqual([]);
-    expect(s.address).toBe("https://jihadaries.github.io/JoY-engagement-/invite/");
+    expect(s.address).toBe("https://jihadaries.github.io/JoY/");
     expect(s.event).toMatchObject({ startTime: "15:00", timeIsFinal: true, rsvpDeadline: "2027-01-15", venueIsFinal: false });
   });
   it("report bad values and fall back safely", () => {

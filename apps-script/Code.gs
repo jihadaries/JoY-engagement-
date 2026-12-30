@@ -470,7 +470,7 @@ var JY = (function(exports) {
 	var SETTINGS = {
 		address: {
 			label: "Invitation address",
-			initial: "https://jihadaries.github.io/JoY-engagement-/invite/"
+			initial: "https://jihadaries.github.io/JoY/"
 		},
 		startTime: {
 			label: "Start time",

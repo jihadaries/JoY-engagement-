@@ -30,8 +30,10 @@ export default defineConfig({
     },
     {
       // The GitHub Pages demo as committed in docs/, under a sub-path like github.io/<repo>/.
-      command: `npx vite preview --mode pages --base /JoY-engagement-/ --port ${PAGES_PORT} --strictPort --host 127.0.0.1`,
-      url: `http://127.0.0.1:${PAGES_PORT}/JoY-engagement-/`,
+      // Serves all of docs/ as GitHub Pages does: the live page at /JoY/, the demo at /JoY/demo/.
+      command: `npx vite preview --mode pages --base /JoY/ --port ${PAGES_PORT} --strictPort --host 127.0.0.1`,
+      url: `http://127.0.0.1:${PAGES_PORT}/JoY/demo/`,
+      env: { PAGES_OUT: "docs" },
       reuseExistingServer: false,
       timeout: 60_000,
     },

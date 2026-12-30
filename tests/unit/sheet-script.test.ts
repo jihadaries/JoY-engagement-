@@ -92,7 +92,7 @@ describe("setting up", () => {
     const token = tokenOf(2);
     expect(token).toMatch(/^[A-Za-z0-9_-]{22}$/);
     expect(new Set([2, 3, 4, 5].map(tokenOf)).size).toBe(4);
-    expect(cell(2, "Link")).toBe(`https://jihadaries.github.io/JoY-engagement-/invite/#${token}`);
+    expect(cell(2, "Link")).toBe(`https://jihadaries.github.io/JoY/#${token}`);
     const formula = guestsTab().getRange(2, col("WhatsApp")).getFormulas()[0][0];
     expect(formula).toContain("https://wa.me/201012345678?text=");
     expect(decodeURIComponent(formula)).toContain("يسعدنا أن ندعوك");
