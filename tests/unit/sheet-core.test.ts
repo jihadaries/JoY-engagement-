@@ -131,7 +131,7 @@ describe("replies", () => {
     const first = applySubmission(guest(), body(), "t");
     if (first.kind !== "saved") throw new Error();
     const g = guest({ reply: first.reply });
-    expect(applySubmission(g, body(), "t2")).toEqual({ kind: "saved", reply: first.reply, changed: false });
+    expect(applySubmission(g, body(), "t2")).toEqual({ kind: "saved", reply: first.reply, changed: false, household: [] });
     expect(applySubmission(g, body({ requestId: "req-00000002" }), "t2").kind).toBe("conflict");
     expect(applySubmission(g, body({ requestId: "req-00000002", expectedVersion: 1 }), "t3").kind).toBe("saved");
   });

@@ -16,12 +16,15 @@ import {
   duplicateChecks,
   findByToken,
   findColumns,
+  includedBy,
   inviteResponse,
   isWellFormedToken,
   logRow,
   nextGuestIds,
   parseGuests,
   parseSettings,
+  releaseFromOthers,
+  safeText,
   summaryRows,
   toResponse,
   tokenFromHex,
@@ -87,7 +90,7 @@ function refresh(table: Table, settings: Settings) {
     const checks = duplicateChecks(guests);
     const values = rows.map((_, i) => {
       const g = byRow.get(i + 2);
-      return g ? autoValues(g, settings.address, checks, cairo) : null;
+      return g ? autoValues(g, settings.address, checks, cairo, includedBy(g, guests)) : null;
     });
     for (const key of DERIVED_KEYS) {
       const column = values.map((v) => [v ? v[key] : ""]);
@@ -165,9 +168,10 @@ export function doPost(e: GoogleAppsScript.Events.DoPost) {
 }
 
 function invite(token: string): ApiResponse {
-  const guest = findByToken(guestTable().guests, token);
+  const { guests } = guestTable();
+  const guest = findByToken(guests, token);
   if (!guest) return { ok: false, error: "not_found" };
-  return { ok: true, data: inviteResponse(guest, readSettings()) };
+  return { ok: true, data: inviteResponse(guest, readSettings(), guests) };
 }
 
 function rsvp(token: string, body: Record<string, unknown>): ApiResponse {
@@ -184,14 +188,22 @@ function rsvp(token: string, body: Record<string, unknown>): ApiResponse {
     const guest = findByToken(table.guests, token);
     if (!guest) return { ok: false, error: "not_found" };
     const firstReply = !guest.reply;
-    const outcome = applySubmission(guest, body, new Date().toISOString());
+    const now = new Date().toISOString();
+    const outcome = applySubmission(guest, body, now, table.guests);
     if (outcome.kind === "saved" && outcome.changed) {
       table.sheet.getRange(guest.row, table.columns.reply + 1).setValue(JSON.stringify(outcome.reply));
       guest.reply = outcome.reply;
+      // Their own answer wins: take them out of any relative's reply that included them.
+      const released = releaseFromOthers(guest, table.guests, now);
+      for (const r of released) {
+        table.sheet.getRange(r.guest.row, table.columns.reply + 1).setValue(JSON.stringify(r.reply));
+        r.guest.reply = r.reply;
+      }
       // The reply is saved. The lists are a convenience: if they can't be rebuilt, say so in the log.
       try {
         refresh(table, readSettings());
         tab(TAB.log).appendRow(logRow(guest, outcome.reply, cairo(outcome.reply.updatedAt), firstReply));
+        for (const r of released) tab(TAB.log).appendRow([cairo(now), safeText(r.guest.name), "Changed reply", safeText(`${guest.name} replied themselves`)]);
       } catch (err) {
         console.warn(`Saved a reply but couldn't refresh the lists: ${(err as Error)?.message ?? "error"}`);
       }

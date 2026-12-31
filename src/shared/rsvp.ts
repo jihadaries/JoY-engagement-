@@ -16,6 +16,8 @@ export interface AttendeeInput {
   attending: boolean;
   /** One word for the surprise: Arabic starting with ج or ي, or English starting with J or Y. Optional. */
   word: string;
+  /** A member of the guest's household picked from their list: their Guest ID. Their name comes from the sheet. */
+  guestId?: string | null;
 }
 
 export interface RsvpInput {
@@ -29,6 +31,8 @@ export interface Attendee {
   isPrimary: boolean;
   attending: boolean;
   word: string | null;
+  /** Set when this person is a member of the guest's household with their own invitation. */
+  guestId?: string;
 }
 
 export interface RsvpRecord {
@@ -67,8 +71,10 @@ export function textLength(s: string): number {
 /**
  * Validate and normalise an RSVP. `primaryName` is the invited person's display name:
  * the main guest's name always comes from the invitation, never from the request.
+ * `members` maps the Guest IDs of the guest's household to their names: a person sent with a
+ * `guestId` must be one of them, at most once, and gets that name. Any other ID is invalid.
  */
-export function validateRsvp(raw: unknown, primaryName: string): ValidationResult {
+export function validateRsvp(raw: unknown, primaryName: string, members: ReadonlyMap<string, string> = new Map()): ValidationResult {
   const fieldErrors: Record<string, FieldError> = {};
   if (!raw || typeof raw !== "object") return { ok: false, formError: "invalid", fieldErrors };
   const input = raw as Partial<RsvpInput>;
@@ -95,9 +101,22 @@ export function validateRsvp(raw: unknown, primaryName: string): ValidationResul
     word: primaryAttending ? optionalWord(first.word, "0.word", fieldErrors) : null,
   });
 
+  const linked = new Set<string>();
+  let badLink = false;
   list.slice(1).forEach((item, i) => {
     const index = i + 1;
     const p = (item ?? {}) as Partial<AttendeeInput>;
+    if (p.guestId !== undefined && p.guestId !== null) {
+      const id = typeof p.guestId === "string" ? p.guestId : "";
+      const memberName = members.get(id);
+      if (!memberName || linked.has(id)) {
+        badLink = true;
+        return;
+      }
+      linked.add(id);
+      attendees.push({ name: memberName, isPrimary: false, attending: true, word: optionalWord(p.word, `${index}.word`, fieldErrors), guestId: id });
+      return;
+    }
     const name = cleanText(p.name);
     if (!name) fieldErrors[`${index}.name`] = "name_required";
     else if (textLength(name) > LIMITS.nameMax) fieldErrors[`${index}.name`] = "name_too_long";
@@ -110,6 +129,7 @@ export function validateRsvp(raw: unknown, primaryName: string): ValidationResul
     });
   });
 
+  if (badLink) return { ok: false, formError: "invalid", fieldErrors };
   if (Object.keys(fieldErrors).length) return { ok: false, fieldErrors };
   if (!attendees.some((a) => a.attending)) return { ok: false, formError: "nobody_attending", fieldErrors };
   return { ok: true, fieldErrors, value: { attendance: "yes", attendees } };

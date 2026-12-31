@@ -39,7 +39,7 @@ export async function loadInvite(guest: string): Promise<ApiResult<InviteRespons
   const invitation = GUESTS[guest];
   if (!invitation) return { ok: false, kind: "not_found" };
   mountDemoTools(guest);
-  return { ok: true, data: { invitation, rsvp: read(guest), event: EVENT } };
+  return { ok: true, data: { invitation, rsvp: read(guest), event: EVENT, household: [], includedBy: null } };
 }
 
 export async function submitRsvp(args: {

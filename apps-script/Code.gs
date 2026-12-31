@@ -29,8 +29,10 @@ var JY = (function(exports) {
 	/**
 	* Validate and normalise an RSVP. `primaryName` is the invited person's display name:
 	* the main guest's name always comes from the invitation, never from the request.
+	* `members` maps the Guest IDs of the guest's household to their names: a person sent with a
+	* `guestId` must be one of them, at most once, and gets that name. Any other ID is invalid.
 	*/
-	function validateRsvp(raw, primaryName) {
+	function validateRsvp(raw, primaryName, members = /* @__PURE__ */ new Map()) {
 		var _list$;
 		const fieldErrors = {};
 		if (!raw || typeof raw !== "object") return {
@@ -67,9 +69,28 @@ var JY = (function(exports) {
 			attending: primaryAttending,
 			word: primaryAttending ? optionalWord(first.word, "0.word", fieldErrors) : null
 		});
+		const linked = /* @__PURE__ */ new Set();
+		let badLink = false;
 		list.slice(1).forEach((item, i) => {
 			const index = i + 1;
 			const p = item !== null && item !== void 0 ? item : {};
+			if (p.guestId !== void 0 && p.guestId !== null) {
+				const id = typeof p.guestId === "string" ? p.guestId : "";
+				const memberName = members.get(id);
+				if (!memberName || linked.has(id)) {
+					badLink = true;
+					return;
+				}
+				linked.add(id);
+				attendees.push({
+					name: memberName,
+					isPrimary: false,
+					attending: true,
+					word: optionalWord(p.word, `${index}.word`, fieldErrors),
+					guestId: id
+				});
+				return;
+			}
 			const name = cleanText(p.name);
 			if (!name) fieldErrors[`${index}.name`] = "name_required";
 			else if (textLength(name) > LIMITS.nameMax) fieldErrors[`${index}.name`] = "name_too_long";
@@ -80,6 +101,11 @@ var JY = (function(exports) {
 				word: optionalWord(p.word, `${index}.word`, fieldErrors)
 			});
 		});
+		if (badLink) return {
+			ok: false,
+			formError: "invalid",
+			fieldErrors
+		};
 		if (Object.keys(fieldErrors).length) return {
 			ok: false,
 			fieldErrors
@@ -307,7 +333,7 @@ var JY = (function(exports) {
 		household: {
 			header: "Household",
 			fill: true,
-			note: "Optional, for your own grouping. Guests never see it."
+			note: "Optional. Guests with exactly the same Household see each other's names when they reply, and can include each other. The label itself is never shown."
 		},
 		notes: {
 			header: "Notes",
@@ -338,7 +364,7 @@ var JY = (function(exports) {
 		status: {
 			header: "Status",
 			fill: false,
-			note: "No link yet, Waiting, Attending or Declined."
+			note: "No link yet, Waiting, Attending, Declined, or With (name) when a relative included them."
 		},
 		coming: {
 			header: "People coming",
@@ -423,7 +449,8 @@ var JY = (function(exports) {
 				name: a.name,
 				isPrimary: a.isPrimary,
 				attending: a.attending,
-				word: typeof a.word === "string" ? a.word : null
+				word: typeof a.word === "string" ? a.word : null,
+				...typeof a.guestId === "string" && GUEST_ID.test(a.guestId) ? { guestId: a.guestId } : {}
 			}));
 			return r;
 		} catch {
@@ -458,8 +485,86 @@ var JY = (function(exports) {
 		const top = Math.max(0, ...guests.map((g) => g.id ? Number(g.id.slice(1)) : 0));
 		return Array.from({ length: count }, (_, i) => `G${String(top + i + 1).padStart(3, "0")}`);
 	}
-	/** Each person's ID: the invitation's, then -2, -3… for the people the guest added. */
-	var personId = (guest, index) => guest.id ? index === 0 ? guest.id : `${guest.id}-${index + 1}` : "";
+	/**
+	* Each person's ID: the invitation's; a household member's own Guest ID; then -2, -3… for the
+	* other people the guest added.
+	*/
+	var personId = (guest, index) => {
+		var _guest$reply;
+		const linked = (_guest$reply = guest.reply) === null || _guest$reply === void 0 || (_guest$reply = _guest$reply.attendees[index]) === null || _guest$reply === void 0 ? void 0 : _guest$reply.guestId;
+		if (linked) return linked;
+		return guest.id ? index === 0 ? guest.id : `${guest.id}-${index + 1}` : "";
+	};
+	var householdKey = (g) => g.household ? g.household.toLowerCase() : "";
+	/** The other guests with a link in this guest's household (exactly the same Household text). */
+	function householdOf(guest, guests) {
+		const key = householdKey(guest);
+		if (!key) return [];
+		return guests.filter((g) => g !== guest && g.id && g.token && householdKey(g) === key);
+	}
+	/** Who included each household member (by Guest ID) in their reply. */
+	function inclusions(guests) {
+		const out = /* @__PURE__ */ new Map();
+		for (const g of guests) {
+			var _g$reply;
+			if (!g.token || ((_g$reply = g.reply) === null || _g$reply === void 0 ? void 0 : _g$reply.attendance) !== "yes") continue;
+			for (const a of g.reply.attendees) if (a.guestId && a.attending && !out.has(a.guestId)) out.set(a.guestId, g);
+		}
+		return out;
+	}
+	/** The guest's household as their page shows it: who they may include, and who is taken. */
+	function householdView(guest, guests) {
+		const by = inclusions(guests);
+		return householdOf(guest, guests).map((m) => {
+			const includer = by.get(m.id);
+			if (m.reply) return {
+				id: m.id,
+				name: m.name,
+				state: "replied"
+			};
+			if (includer && includer !== guest) return {
+				id: m.id,
+				name: m.name,
+				state: "with",
+				withName: includer.name
+			};
+			return {
+				id: m.id,
+				name: m.name,
+				state: "open"
+			};
+		});
+	}
+	/** Who included this guest, while they haven't replied themselves. */
+	function includedBy(guest, guests) {
+		if (guest.reply || !guest.id) return null;
+		const by = inclusions(guests).get(guest.id);
+		return by && by !== guest ? by : null;
+	}
+	/**
+	* A guest's own reply wins: once they reply, take them out of any relative's reply that
+	* included them. Returns the relatives' updated replies, to be saved.
+	*/
+	function releaseFromOthers(guest, guests, nowIso) {
+		if (!guest.id) return [];
+		const out = [];
+		for (const g of guests) {
+			const r = g.reply;
+			if (g === guest || !r || !r.attendees.some((a) => a.guestId === guest.id)) continue;
+			const version = r.version + 1;
+			out.push({
+				guest: g,
+				reply: {
+					...r,
+					attendees: r.attendees.filter((a) => a.guestId !== guest.id),
+					version,
+					updatedAt: nowIso,
+					requestId: `release-${guest.id}-${version}`
+				}
+			});
+		}
+		return out;
+	}
 	var B64URL = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 	/**
 	* A link code from random hex digits (at least 33): 22 base64url characters, 132 random bits.
@@ -601,15 +706,21 @@ var JY = (function(exports) {
 		updatedAt: r.updatedAt,
 		attendees: r.attendees
 	};
-	/** The guest's own invitation and reply, and the public event details. Nothing about anyone else. */
-	function inviteResponse(guest, settings) {
+	/**
+	* The guest's own invitation and reply, and the public event details. Of other guests, only the
+	* names of their own household (and whether those have replied or are included by someone).
+	*/
+	function inviteResponse(guest, settings, guests = []) {
+		var _includedBy$name, _includedBy;
 		return {
 			invitation: {
 				displayName: guest.name,
 				language: guest.language
 			},
 			rsvp: publicReply(guest.reply),
-			event: publicConfig(settings.event)
+			event: publicConfig(settings.event),
+			household: householdView(guest, guests),
+			includedBy: (_includedBy$name = (_includedBy = includedBy(guest, guests)) === null || _includedBy === void 0 ? void 0 : _includedBy.name) !== null && _includedBy$name !== void 0 ? _includedBy$name : null
 		};
 	}
 	/**
@@ -617,25 +728,29 @@ var JY = (function(exports) {
 	* A retry of a request that already succeeded (same requestId) is returned as saved, unchanged;
 	* a reply based on an older version (another device saved first) is a conflict.
 	*/
-	function applySubmission(guest, body, nowIso) {
+	function applySubmission(guest, body, nowIso, guests = []) {
 		var _current$version, _current$version2;
 		const { requestId, expectedVersion } = body;
 		if (typeof requestId !== "string" || !/^[A-Za-z0-9-]{8,64}$/.test(requestId)) return { kind: "invalid" };
 		if (typeof expectedVersion !== "number" || !Number.isInteger(expectedVersion) || expectedVersion < 0) return { kind: "invalid" };
 		const current = guest.reply;
+		const view = householdView(guest, guests);
 		if (current && current.requestId === requestId) return {
 			kind: "saved",
 			reply: current,
-			changed: false
+			changed: false,
+			household: view
 		};
 		if (((_current$version = current === null || current === void 0 ? void 0 : current.version) !== null && _current$version !== void 0 ? _current$version : 0) !== expectedVersion) return {
 			kind: "conflict",
-			reply: current
+			reply: current,
+			household: view
 		};
+		const members = new Map(householdOf(guest, guests).map((m) => [m.id, m.name]));
 		const result = validateRsvp({
 			attendance: body.attendance,
 			attendees: body.attendees
-		}, guest.name);
+		}, guest.name, members);
 		if (!result.ok || !result.value) return {
 			kind: "invalid",
 			detail: {
@@ -643,26 +758,41 @@ var JY = (function(exports) {
 				fieldErrors: result.fieldErrors
 			}
 		};
+		const taken = new Set(view.filter((m) => m.state !== "open").map((m) => m.id));
+		const attendees = result.value.attendees.filter((a) => !a.guestId || !taken.has(a.guestId));
+		const reply = {
+			...result.value,
+			attendees,
+			version: ((_current$version2 = current === null || current === void 0 ? void 0 : current.version) !== null && _current$version2 !== void 0 ? _current$version2 : 0) + 1,
+			updatedAt: nowIso,
+			requestId
+		};
+		const me = {
+			...guest,
+			reply
+		};
 		return {
 			kind: "saved",
 			changed: true,
-			reply: {
-				...result.value,
-				version: ((_current$version2 = current === null || current === void 0 ? void 0 : current.version) !== null && _current$version2 !== void 0 ? _current$version2 : 0) + 1,
-				updatedAt: nowIso,
-				requestId
-			}
+			reply,
+			household: householdView(me, guests.map((g) => g === guest ? me : g))
 		};
 	}
 	function toResponse(outcome) {
 		if (outcome.kind === "saved") return {
 			ok: true,
-			data: { rsvp: publicReply(outcome.reply) }
+			data: {
+				rsvp: publicReply(outcome.reply),
+				household: outcome.household
+			}
 		};
 		if (outcome.kind === "conflict") return {
 			ok: false,
 			error: "conflict",
-			data: { rsvp: publicReply(outcome.reply) }
+			data: {
+				rsvp: publicReply(outcome.reply),
+				household: outcome.household
+			}
 		};
 		return {
 			ok: false,
@@ -684,8 +814,8 @@ var JY = (function(exports) {
 		both: "Both"
 	};
 	/** The automatic columns of one guest row. `format` turns an ISO time into Cairo time text. */
-	function autoValues(guest, address, checks, format) {
-		var _r$attendees$, _checks$get;
+	function autoValues(guest, address, checks, format, with_ = null) {
+		var _r$attendees$;
 		const link = guest.token ? linkFor(address, guest.token) : "";
 		const r = guest.reply;
 		const coming = (r === null || r === void 0 ? void 0 : r.attendance) === "yes" ? r.attendees.filter((a) => a.attending) : [];
@@ -698,22 +828,26 @@ var JY = (function(exports) {
 				link,
 				phone: guest.phone
 			})}","Send")` : "",
-			status: !guest.token ? "No link yet" : !r ? "Waiting" : r.attendance === "yes" ? "Attending" : "Declined",
+			status: !guest.token ? "No link yet" : !r ? with_ ? safeText(`With ${with_.name}`) : "Waiting" : r.attendance === "yes" ? "Attending" : "Declined",
 			coming: r ? headcount(r) : "",
 			who: safeText(coming.map((a) => a.name).join(", ") + ((r === null || r === void 0 ? void 0 : r.attendance) === "yes" && !((_r$attendees$ = r.attendees[0]) === null || _r$attendees$ === void 0 ? void 0 : _r$attendees$.attending) ? (coming.length ? " " : "") + "(not coming themselves)" : "")),
 			words,
 			repliedAt: r ? format(r.updatedAt) : "",
-			check: (_checks$get = checks.get(guest.row)) !== null && _checks$get !== void 0 ? _checks$get : ""
+			check: [checks.get(guest.row), (r === null || r === void 0 ? void 0 : r.attendance) === "yes" && !coming.length ? "Nobody in this reply is coming any more" : ""].filter(Boolean).join("; ")
 		};
 	}
 	/** People who may be counted twice, as a note per guest row. Only flags; never changes a reply. */
 	function duplicateChecks(guests) {
 		const byId = new Map(guests.map((g) => [String(g.row), g]));
+		const typed = (r) => r && {
+			...r,
+			attendees: r.attendees.filter((a) => !a.guestId)
+		};
 		const flags = findDuplicates(guests.map((g) => ({
 			id: String(g.row),
 			displayName: g.name,
 			status: g.token ? "active" : "inactive",
-			rsvp: g.reply
+			rsvp: typed(g.reply)
 		})));
 		const notes = /* @__PURE__ */ new Map();
 		const add = (row, note) => {
@@ -741,8 +875,8 @@ var JY = (function(exports) {
 	function attendingRows(guests, format) {
 		const rows = [];
 		for (const g of guests) {
-			var _g$reply;
-			if (!g.token || ((_g$reply = g.reply) === null || _g$reply === void 0 ? void 0 : _g$reply.attendance) !== "yes") continue;
+			var _g$reply2;
+			if (!g.token || ((_g$reply2 = g.reply) === null || _g$reply2 === void 0 ? void 0 : _g$reply2.attendance) !== "yes") continue;
 			g.reply.attendees.forEach((a, i) => {
 				var _g$household, _a$word;
 				if (!a.attending) return;
@@ -791,20 +925,22 @@ var JY = (function(exports) {
 	function summaryRows(guests, updated) {
 		const linked = guests.filter((g) => g.token);
 		const yes = linked.filter((g) => {
-			var _g$reply2;
-			return ((_g$reply2 = g.reply) === null || _g$reply2 === void 0 ? void 0 : _g$reply2.attendance) === "yes";
+			var _g$reply3;
+			return ((_g$reply3 = g.reply) === null || _g$reply3 === void 0 ? void 0 : _g$reply3.attendance) === "yes";
 		});
 		const no = linked.filter((g) => {
-			var _g$reply3;
-			return ((_g$reply3 = g.reply) === null || _g$reply3 === void 0 ? void 0 : _g$reply3.attendance) === "no";
+			var _g$reply4;
+			return ((_g$reply4 = g.reply) === null || _g$reply4 === void 0 ? void 0 : _g$reply4.attendance) === "no";
 		});
+		const included = inclusions(guests);
+		const waiting = linked.filter((g) => !g.reply && !(g.id && included.has(g.id))).length;
 		return [
 			["Guests with a link", linked.length],
 			["Replied", yes.length + no.length],
 			["Attending (replies)", yes.length],
 			["People coming", yes.reduce((n, g) => n + headcount(g.reply), 0)],
 			["Declined", no.length],
-			["Waiting for a reply", linked.length - yes.length - no.length],
+			["Waiting for a reply", waiting],
 			["Updated", updated]
 		];
 	}
@@ -872,7 +1008,7 @@ var JY = (function(exports) {
 			const checks = duplicateChecks(guests);
 			const values = rows.map((_, i) => {
 				const g = byRow.get(i + 2);
-				return g ? autoValues(g, settings.address, checks, cairo) : null;
+				return g ? autoValues(g, settings.address, checks, cairo, includedBy(g, guests)) : null;
 			});
 			for (const key of DERIVED_KEYS) {
 				const column = values.map((v) => [v ? v[key] : ""]);
@@ -954,14 +1090,15 @@ var JY = (function(exports) {
 		}
 	}
 	function invite(token) {
-		const guest = findByToken(guestTable().guests, token);
+		const { guests } = guestTable();
+		const guest = findByToken(guests, token);
 		if (!guest) return {
 			ok: false,
 			error: "not_found"
 		};
 		return {
 			ok: true,
-			data: inviteResponse(guest, readSettings())
+			data: inviteResponse(guest, readSettings(), guests)
 		};
 	}
 	function rsvp(token, body) {
@@ -987,13 +1124,25 @@ var JY = (function(exports) {
 				error: "not_found"
 			};
 			const firstReply = !guest.reply;
-			const outcome = applySubmission(guest, body, (/* @__PURE__ */ new Date()).toISOString());
+			const now = (/* @__PURE__ */ new Date()).toISOString();
+			const outcome = applySubmission(guest, body, now, table.guests);
 			if (outcome.kind === "saved" && outcome.changed) {
 				table.sheet.getRange(guest.row, table.columns.reply + 1).setValue(JSON.stringify(outcome.reply));
 				guest.reply = outcome.reply;
+				const released = releaseFromOthers(guest, table.guests, now);
+				for (const r of released) {
+					table.sheet.getRange(r.guest.row, table.columns.reply + 1).setValue(JSON.stringify(r.reply));
+					r.guest.reply = r.reply;
+				}
 				try {
 					refresh(table, readSettings());
 					tab(TAB.log).appendRow(logRow(guest, outcome.reply, cairo(outcome.reply.updatedAt), firstReply));
+					for (const r of released) tab(TAB.log).appendRow([
+						cairo(now),
+						safeText(r.guest.name),
+						"Changed reply",
+						safeText(`${guest.name} replied themselves`)
+					]);
 				} catch (err) {
 					var _err$message;
 					console.warn(`Saved a reply but couldn't refresh the lists: ${(_err$message = err === null || err === void 0 ? void 0 : err.message) !== null && _err$message !== void 0 ? _err$message : "error"}`);

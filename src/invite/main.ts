@@ -194,7 +194,7 @@ async function boot() {
   event = data.event;
   if (!saved) lang = data.invitation.language;
   document.body.classList.remove("is-loading");
-  rsvp = createRsvp({ token, displayName, existing: data.rsvp, getLang: () => lang });
+  rsvp = createRsvp({ token, displayName, existing: data.rsvp, household: data.household ?? [], includedBy: data.includedBy ?? null, getLang: () => lang });
   story = createStory($("#story"));
   progress = createProgress();
   // Phones change height as their toolbars show and hide; only a new width re-fits the envelope.

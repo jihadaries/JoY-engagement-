@@ -1,5 +1,5 @@
 import type { AttendeeInput, RsvpRecord } from "../shared/rsvp";
-import type { InviteResponse } from "../shared/types";
+import type { HouseholdMember, InviteResponse } from "../shared/types";
 
 // The guest page talks to the Google Sheet's script (deployed as a web app, see guides/SETUP.md).
 // Its address is set at build time from live.config.json (or SHEET_API in tests).
@@ -47,7 +47,7 @@ async function call<T>(body: Record<string, unknown>): Promise<ApiResult<T>> {
 export const loadInvite = (token: string) => call<InviteResponse>({ action: "invite", token });
 
 export const submitRsvp = (args: { token: string; requestId: string; expectedVersion: number; attendance: "yes" | "no"; attendees: AttendeeInput[] }) =>
-  call<{ rsvp: RsvpRecord }>({ action: "rsvp", ...args });
+  call<{ rsvp: RsvpRecord; household?: HouseholdMember[] }>({ action: "rsvp", ...args });
 
 /**
  * The link code is the part after # in the link (…/JoY-engagement-invitation/#<code>). Browsers never send that part to the
