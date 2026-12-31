@@ -2,9 +2,9 @@
 
 The invitation has two parts:
 
-- **The guest page** is served by GitHub Pages at `https://jihadaries.github.io/JoY-engagement-/invite/`.
+- **The guest page** is served by GitHub Pages at `https://jihadaries.github.io/JoY-engagement-invitation/`.
   It holds no guest data. Each guest's link ends with a private code after `#`, for example
-  `…/invite/#Xy3…`. The page sends that code only to your Google Sheet, which answers with that
+  `…/JoY-engagement-invitation/#Xy3…`. The page sends that code only to your Google Sheet, which answers with that
   one guest's invitation.
 - **Your Google Sheet** is the guest list and collects the replies. A small script inside it
   (`apps-script/Code.gs` in this repository) answers the guest page and adds an **Invitation** menu.
@@ -25,7 +25,7 @@ Setup takes about 10 minutes. Use the Google account that should own the guest l
 
 1. In the sheet, choose **Extensions → Apps Script**. A new tab opens with a file called `Code.gs`.
 2. Delete everything in that file.
-3. Open [apps-script/Code.gs](https://raw.githubusercontent.com/jihadaries/JoY-engagement-/main/apps-script/Code.gs),
+3. Open [apps-script/Code.gs](https://raw.githubusercontent.com/jihadaries/JoY-engagement-invitation/main/apps-script/Code.gs),
    select all of it, copy it, and paste it into the editor.
 4. Click **Save** (the disk icon). You can name the project *Invitation*.
 
@@ -72,21 +72,21 @@ It does not open the sheet to anyone: the script answers only with that one gues
 Send the Web app URL to your developer. If you are the developer, put it in `live.config.json`:
 
 ```json
-{ "sheetApi": "https://script.google.com/macros/s/…/exec", "siteUrl": "https://jihadaries.github.io/JoY-engagement-/invite/" }
+{ "sheetApi": "https://script.google.com/macros/s/…/exec", "siteUrl": "https://jihadaries.github.io/JoY-engagement-invitation/" }
 ```
 
-Then run `npm run build:live` and commit `docs/invite/`. GitHub Pages publishes it within a few
+Then run `npm run build:live` and commit `docs/`. GitHub Pages publishes it within a few
 minutes. The URL is not secret, but it is only useful with a guest's link code.
 
 ## 6. Try it before sending
 
-1. In **Guests**, add yourself as a guest: type your name in **Name**.
-2. Choose **Invitation → Create links for new guests**.
-3. Open your **Link** on your phone. Open the envelope, scroll the story and reply.
-4. Check that **Status**, **Who's coming**, **Words** and the **Attending**, **Words** and **Summary**
+1. In **Guests**, add yourself as a guest: type your name in **Name**. Your link appears within a
+   few seconds.
+2. Open your **Link** on your phone. Open the envelope, scroll the story and reply.
+3. Check that **Status**, **Who's coming**, **Words** and the **Attending**, **Words** and **Summary**
    tabs show your reply.
-5. Try it on an iPhone (Safari) and an Android phone, in both languages.
-6. Delete your test row (or keep yourselves as guests).
+4. Try it on an iPhone (Safari) and an Android phone, in both languages.
+5. Delete your test row (or keep yourselves as guests).
 
 Then follow [ORGANIZER.md](ORGANIZER.md) to add everyone and send the links.
 
@@ -104,6 +104,10 @@ If you skip step 2, the guest page keeps using the old version.
 3. Choose **Invitation → Set up the sheet** again, then **Invitation → Create links for new guests**.
    This adds any new columns and tabs, and gives every guest their ID. Nothing is deleted, and no
    one's link changes.
+
+These steps need a computer: the Sheets app on a phone has no **Extensions** menu. Day-to-day
+work (adding guests, sending links, reading replies) works on a phone, see
+[ORGANIZER.md](ORGANIZER.md).
 
 ## Good to know
 

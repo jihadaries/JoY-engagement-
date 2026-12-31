@@ -8,4 +8,4 @@ playwright-report/
 .DS_Store
 .e2e-site/
 .sheet-build-*/
-.live-stash/
+.live-build/

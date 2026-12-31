@@ -92,7 +92,7 @@ describe("setting up", () => {
     const token = tokenOf(2);
     expect(token).toMatch(/^[A-Za-z0-9_-]{22}$/);
     expect(new Set([2, 3, 4, 5].map(tokenOf)).size).toBe(4);
-    expect(cell(2, "Link")).toBe(`https://jihadaries.github.io/JoY-engagement-/invite/#${token}`);
+    expect(cell(2, "Link")).toBe(`https://jihadaries.github.io/JoY-engagement-invitation/#${token}`);
     const formula = guestsTab().getRange(2, col("WhatsApp")).getFormulas()[0][0];
     expect(formula).toContain("https://wa.me/201012345678?text=");
     expect(decodeURIComponent(formula)).toContain("يسعدنا أن ندعوك");
@@ -186,6 +186,54 @@ describe("the guest page's requests", () => {
     const results = Array.from({ length: 21 }, (_, i) => gs.post(yes(tokenOf(2), [{ attending: true }], { expectedVersion: i })));
     expect(results.slice(0, 20).every((r: { ok: boolean }) => r.ok)).toBe(true);
     expect(results[20]).toEqual({ ok: false, error: "rate_limited" });
+  });
+});
+
+describe("editing from a phone, without the menu", () => {
+  it("typing a guest's name gives them a link, an ID and a Send button", () => {
+    gs.edit(guestsTab(), 6, col("Name"), "ليلى");
+    expect(tokenOf(6)).toMatch(/^[A-Za-z0-9_-]{22}$/);
+    expect(cell(6, "Guest ID")).toBe("G005");
+    expect(cell(6, "Status")).toBe("Waiting");
+    expect(guestsTab().getRange(6, col("WhatsApp")).getFormulas()[0][0]).toContain("wa.me");
+  });
+
+  it("pasting several guests at once links them all", () => {
+    gs.edit(guestsTab(), 6, col("Name"), [["ليلى"], ["Sam"], ["كريم"]]);
+    expect([6, 7, 8].map((r) => cell(r, "Guest ID"))).toEqual(["G005", "G006", "G007"]);
+    expect(new Set([2, 3, 4, 5, 6, 7, 8].map(tokenOf)).size).toBe(7);
+  });
+
+  it("ticking New link replaces the link, keeps the reply and clears the tick", () => {
+    const old = tokenOf(3);
+    gs.post(yes(old, [{ attending: true, word: "Journey" }]));
+    gs.edit(guestsTab(), 3, col("New link"), true);
+    expect(tokenOf(3)).not.toBe(old);
+    expect(cell(3, "New link")).toBe(false);
+    expect(cell(3, "Guest ID")).toBe("G002");
+    expect(gs.post({ action: "invite", token: old })).toEqual({ ok: false, error: "not_found" });
+    expect(gs.post({ action: "invite", token: tokenOf(3) }).data.rsvp.attendees[0].word).toBe("Journey");
+    expect(cell(3, "Link")).toContain(tokenOf(3));
+  });
+
+  it("other edits leave links alone and keep the lists current", () => {
+    const before = [2, 3, 4, 5].map(tokenOf);
+    gs.edit(guestsTab(), 4, col("Household"), "بيت سارة");
+    gs.edit(guestsTab(), 5, col("Name"), "");
+    expect([2, 3, 4].map(tokenOf)).toEqual(before.slice(0, 3));
+    expect(cell(5, "Link")).toBe("");
+    const addressRow = fake.book.getSheetByName("Settings")!.table().findIndex((r: unknown[]) => r[0] === "Invitation address") + 1;
+    gs.edit(fake.book.getSheetByName("Settings")!, addressRow, 2, "https://example.test/invite/");
+    expect(cell(2, "Link")).toBe(`https://example.test/invite/#${before[0]}`);
+  });
+
+  it("a sheet without the New link column still works until it is set up again", () => {
+    guestsTab().getRange(1, col("New link")).setValue("");
+    expect(gs.post({ action: "invite", token: tokenOf(2) }).ok).toBe(true);
+    gs.edit(guestsTab(), 6, col("Name"), "ليلى");
+    expect(cell(6, "Guest ID")).toBe("G005");
+    gs.setUpSheet();
+    expect(header()).toContain("New link");
   });
 });
 

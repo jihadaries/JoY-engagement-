@@ -36,7 +36,7 @@ function securityMeta(api: string): Plugin {
 export default defineConfig(({ mode }): UserConfig => {
   const define = { __SHEET_API__: JSON.stringify(sheetApi) };
   const target = ["es2020", "safari15"];
-  // `vite build --mode pages` (npm run build:pages): the GitHub Pages demo in docs/.
+  // `vite build --mode pages` (npm run build:pages): the GitHub Pages demo in docs/demo/.
   // Same guest page and story, but ./api is swapped for a local-only demo with sample guests.
   if (mode === "pages") {
     return {
@@ -46,13 +46,13 @@ export default defineConfig(({ mode }): UserConfig => {
       build: {
         target,
         // PAGES_OUT=docs/preview builds a side-by-side preview (npm run build:preview).
-        outDir: process.env.PAGES_OUT ?? "docs",
+        outDir: process.env.PAGES_OUT ?? "docs/demo",
         emptyOutDir: true,
         rollupOptions: { input: { invite: resolve(root, "invite.html") } },
       },
     };
   }
-  // The live invitation (npm run build:live, into docs/invite/), talking to the Google Sheet.
+  // The live invitation (npm run build:live, into the top of docs/), talking to the Google Sheet.
   return {
     base: "./",
     define,

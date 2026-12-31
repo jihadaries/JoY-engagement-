@@ -46,7 +46,7 @@ test("English guest attends with a word, then edits the reply", async ({ page, r
   await page.locator("#rsvp").scrollIntoViewIfNeeded();
   await page.getByRole("radio", { name: "Joyfully attending" }).check();
   const me = page.locator(".person").first();
-  await me.getByLabel("A word starting with «ج» or «ي»").fill("  جزيرة ");
+  await me.getByLabel("A word starting with J or Y").fill("  Journey ");
   // The guest's own name is a heading, not an editable field; the button shows the headcount.
   await expect(me.getByRole("textbox", { name: "Name" })).toHaveCount(0);
   await expect(me.locator(".person-head")).toContainText("Alex");
@@ -56,7 +56,7 @@ test("English guest attends with a word, then edits the reply", async ({ page, r
   await expect(page.locator("#confirmationCount")).toHaveText("People joining: 1");
 
   await page.getByRole("button", { name: "Edit response" }).click();
-  await expect(me.getByLabel("A word starting with «ج» or «ي»")).toHaveValue("جزيرة");
+  await expect(me.getByLabel("A word starting with J or Y")).toHaveValue("Journey");
   await page.getByRole("button", { name: "Add another person" }).click();
   await page.locator(".person").nth(1).getByLabel("Name").fill("Sam");
   await page.getByRole("button", { name: "Confirm response (2)" }).click();
@@ -79,7 +79,9 @@ test("language switch keeps what the guest typed", async ({ page, request }) => 
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(tagline).toHaveText(/With him, the struggle softens\.\s*With her, tranquility becomes full\./);
   await expect(tagline.locator(".tg-yusr")).toHaveText("tranquility");
-  await expect(page.locator(".person").first().getByLabel("A word starting with «ج» or «ي»")).toHaveValue("ياسمين");
+  // A word typed on the Arabic page stays valid after switching to English.
+  await expect(page.locator(".person").first().getByLabel("A word starting with J or Y")).toHaveValue("ياسمين");
+  await expect(page.locator(".person").first().locator(".word-feedback")).toHaveText("Lovely word! We can't wait to see it at the celebration.");
   await expect(page.getByRole("radio", { name: "Joyfully attending" })).toBeChecked();
 });
 
@@ -154,7 +156,7 @@ test("the surprise word is checked as the guest types, and a bad one can't be se
   for (const [typed, message] of [
     ["بيت", "الكلمة لازم تبدأ بحرف «ج» أو «ي»."],
     ["جرس يمامة", "اختار كلمة واحدة بس."],
-    ["jasmine", "اكتب الكلمة بالعربي من فضلك."],
+    ["ج3", "اكتب الكلمة بالعربي من فضلك."],
     ["جرس", "كلمة جميلة! مستنيين نشوفها يوم الحفلة."],
   ]) {
     await word.fill(typed);
@@ -181,4 +183,31 @@ test("the surprise word is checked as the guest types, and a bad one can't be se
   await expect(word).toHaveValue("جَزيرة");
   await expect(other.getByLabel("كلمة تبدأ بحرف «ج» أو «ي»")).toHaveValue("يمامة");
   await expect(feedback).toBeHidden();
+});
+
+test("English guests choose a word starting with J or Y", async ({ page, request }) => {
+  await resetReply(request, "alex");
+  await openInvite(page, GUESTS.alex);
+  await page.locator("#rsvp").scrollIntoViewIfNeeded();
+  await page.getByRole("radio", { name: "Joyfully attending" }).check();
+  await expect(page.locator(".surprise h3")).toHaveText("Two letters, one story");
+  await expect(page.locator(".surprise")).toContainText("Choose one word that starts with J or Y… and leave the rest to us!");
+  await expect(page.locator(".surprise")).toContainText("Your answer plays a part in a surprise waiting for you on our engagement day!");
+  const word = page.locator(".person").first().getByLabel("A word starting with J or Y");
+  const feedback = page.locator(".person").first().locator(".word-feedback");
+  await expect(word).toHaveAttribute("placeholder", "e.g. Journey, Jasmine, Yellow, Yacht");
+  await expect(feedback).toBeHidden();
+  for (const [typed, message] of [
+    ["book", "The word must start with J or Y."],
+    ["Journey Home", "Please choose just one word."],
+    ["J4", "Please use letters only."],
+    ["yacht", "Lovely word! We can't wait to see it at the celebration."],
+  ]) {
+    await word.fill(typed);
+    await expect(feedback).toHaveText(message);
+  }
+  await page.getByRole("button", { name: /Confirm response/ }).click();
+  await expect(page.locator("#confirmation")).toBeVisible();
+  await page.getByRole("button", { name: "Edit response" }).click();
+  await expect(word).toHaveValue("yacht");
 });

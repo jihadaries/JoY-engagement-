@@ -1,7 +1,9 @@
 import { expect, noHorizontalOverflow, test } from "./fixtures";
 
-// The GitHub Pages demo in docs/ (npm run build:pages): sample guests, replies kept in the browser.
-const DEMO = `http://127.0.0.1:${process.env.E2E_PAGES_PORT ?? 8791}/JoY-engagement-/`;
+// GitHub Pages as published from docs/: the live invitation at /JoY-engagement-invitation/, the demo (npm run build:pages)
+// at /JoY-engagement-invitation/demo/ with sample guests and replies kept in the browser, and a preview at /JoY-engagement-invitation/preview/.
+const SITE = `http://127.0.0.1:${process.env.E2E_PAGES_PORT ?? 8791}/JoY-engagement-invitation/`;
+const DEMO = `${SITE}demo/`;
 
 test("GitHub Pages demo works offline from the server, with sample guests only", async ({ page }) => {
   const requests: string[] = [];
@@ -44,7 +46,7 @@ test("the preview of the new story sits beside the demo, and stays offline", asy
   page.on("request", (r) => requests.push(r.url()));
   page.on("pageerror", (e) => errors.push(e.message));
 
-  await page.goto(`${DEMO}preview/`);
+  await page.goto(`${SITE}preview/`);
   await page.waitForSelector("body:not(.is-loading)");
   await expect(page.locator("#welcome")).toHaveText("نور");
   await noHorizontalOverflow(page);
@@ -64,5 +66,18 @@ test("the preview of the new story sits beside the demo, and stays offline", asy
   await expect.poll(() => page.locator(".vine-progress .is-open").count()).toBe(14);
 
   expect(errors).toEqual([]);
-  expect(requests.filter((u) => !u.startsWith(DEMO))).toEqual([]);
+  expect(requests.filter((u) => !u.startsWith(`${SITE}preview/`))).toEqual([]);
+});
+
+test("the top-level address is the live invitation, not the demo", async ({ page, request }) => {
+  const html = await (await request.get(SITE)).text();
+  expect(html).toContain('http-equiv="Content-Security-Policy"');
+  expect(html).toContain('property="og:url" content="https://jihadaries.github.io/JoY-engagement-invitation/"');
+  expect(html).not.toContain("demo-badge");
+  // Without a guest's code it asks nothing of the sheet and shows the invalid-link screen.
+  const requests: string[] = [];
+  page.on("request", (r) => requests.push(r.url()));
+  await page.goto(SITE);
+  await expect(page.locator("#invalid")).toBeVisible();
+  expect(requests.filter((u) => !u.startsWith(SITE))).toEqual([]);
 });

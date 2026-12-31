@@ -50,7 +50,7 @@ export const submitRsvp = (args: { token: string; requestId: string; expectedVer
   call<{ rsvp: RsvpRecord }>({ action: "rsvp", ...args });
 
 /**
- * The link code is the part after # in /invite/#<code>. Browsers never send that part to the
+ * The link code is the part after # in the link (…/JoY-engagement-invitation/#<code>). Browsers never send that part to the
  * web server, so it stays out of GitHub's logs; the page sends it only to the Google Sheet.
  */
 export function tokenFromLocation(loc: Location = location): string | null {

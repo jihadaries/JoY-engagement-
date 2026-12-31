@@ -46,6 +46,18 @@ class Range {
   getRow() {
     return this.row;
   }
+  getColumn() {
+    return this.col;
+  }
+  getNumRows() {
+    return this.rows;
+  }
+  getNumColumns() {
+    return this.cols;
+  }
+  getSheet() {
+    return this.sheet;
+  }
   getLastRow() {
     return this.row + this.rows - 1;
   }
@@ -218,9 +230,16 @@ export function loadSheetScript(fake, path = new URL("../apps-script/Code.gs", i
   const code = readFileSync(path, "utf8");
   const context = vm.createContext({ ...fake.globals });
   vm.runInContext(code, context, { filename: "Code.gs" });
-  const names = ["doGet", "doPost", "onOpen", "createLinks", "newLinkForSelection", "refreshLists", "setUpSheet"];
+  const names = ["doGet", "doPost", "onOpen", "onEdit", "createLinks", "newLinkForSelection", "refreshLists", "setUpSheet"];
   const fns = Object.fromEntries(names.map((n) => [n, context[n]]));
   /** Call the web app as the guest page does, and get the parsed JSON back. */
+  /** A person's edit, as the Sheets app reports it: write the values, then call onEdit with the range. */
+  fns.edit = (sheet, row, col, values) => {
+    const rows = Array.isArray(values) ? values : [[values]];
+    const range = sheet.getRange(row, col, rows.length, rows[0].length);
+    range.setValues(rows);
+    context.onEdit({ range, value: rows.length === 1 && rows[0].length === 1 ? rows[0][0] : undefined, source: fake.book });
+  };
   fns.post = (body) => JSON.parse(context.doPost({ postData: { contents: typeof body === "string" ? body : JSON.stringify(body), type: "text/plain" } }).getContent());
   return fns;
 }

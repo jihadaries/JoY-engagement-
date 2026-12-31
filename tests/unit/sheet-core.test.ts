@@ -64,7 +64,7 @@ describe("settings", () => {
       ["Venue is final", false],
     ]);
     expect(s.problems).toEqual([]);
-    expect(s.address).toBe("https://jihadaries.github.io/JoY-engagement-/invite/");
+    expect(s.address).toBe("https://jihadaries.github.io/JoY-engagement-invitation/");
     expect(s.event).toMatchObject({ startTime: "15:00", timeIsFinal: true, rsvpDeadline: "2027-01-15", venueIsFinal: false });
   });
   it("report bad values and fall back safely", () => {
@@ -141,8 +141,8 @@ describe("replies", () => {
     const blank = applySubmission(guest(), body({ attendees: [{ attending: true }, { name: " " }] }), "t");
     expect(blank).toEqual({ kind: "invalid", detail: { formError: undefined, fieldErrors: { "1.name": "name_required" } } });
     // The word is checked on the sheet's side too, whatever the page sent.
-    const bad = applySubmission(guest(), body({ attendees: [{ attending: true, word: "Kind" }, { name: "Sam", word: "بيت" }] }), "t");
-    expect(bad).toEqual({ kind: "invalid", detail: { formError: undefined, fieldErrors: { "0.word": "word_not_arabic", "1.word": "word_letter" } } });
+    const bad = applySubmission(guest(), body({ attendees: [{ attending: true, word: "Kind" }, { name: "Sam", word: "بيت" }, { name: "Lee", word: "J4" }] }), "t");
+    expect(bad).toEqual({ kind: "invalid", detail: { formError: undefined, fieldErrors: { "0.word": "word_letter", "1.word": "word_letter", "2.word": "word_chars" } } });
   });
 });
 
