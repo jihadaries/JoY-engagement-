@@ -1,8 +1,8 @@
 import { expect, noHorizontalOverflow, test } from "./fixtures";
 
-// GitHub Pages as published from docs/: the live invitation at /JoY/, the demo (npm run build:pages)
-// at /JoY/demo/ with sample guests and replies kept in the browser, and a preview at /JoY/preview/.
-const SITE = `http://127.0.0.1:${process.env.E2E_PAGES_PORT ?? 8791}/JoY/`;
+// GitHub Pages as published from docs/: the live invitation at /JoY-engagement-invitation/, the demo (npm run build:pages)
+// at /JoY-engagement-invitation/demo/ with sample guests and replies kept in the browser, and a preview at /JoY-engagement-invitation/preview/.
+const SITE = `http://127.0.0.1:${process.env.E2E_PAGES_PORT ?? 8791}/JoY-engagement-invitation/`;
 const DEMO = `${SITE}demo/`;
 
 test("GitHub Pages demo works offline from the server, with sample guests only", async ({ page }) => {
@@ -72,7 +72,7 @@ test("the preview of the new story sits beside the demo, and stays offline", asy
 test("the top-level address is the live invitation, not the demo", async ({ page, request }) => {
   const html = await (await request.get(SITE)).text();
   expect(html).toContain('http-equiv="Content-Security-Policy"');
-  expect(html).toContain('property="og:url" content="https://jihadaries.github.io/JoY/"');
+  expect(html).toContain('property="og:url" content="https://jihadaries.github.io/JoY-engagement-invitation/"');
   expect(html).not.toContain("demo-badge");
   // Without a guest's code it asks nothing of the sheet and shows the invalid-link screen.
   const requests: string[] = [];

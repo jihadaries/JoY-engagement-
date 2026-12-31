@@ -9,8 +9,8 @@ Arabic first, with English as an equal alternative. Built for phones.
 - **Guide for the two of you:** [guides/ORGANIZER.md](guides/ORGANIZER.md)
 - **Setting up the Google Sheet:** [guides/SETUP.md](guides/SETUP.md)
 - **Design handoff (art, prototypes, brief):** [developer-assets/](developer-assets/)
-- **The invitation:** https://jihadaries.github.io/JoY/ (each guest's link adds their code after `#`)
-- **Public demo on GitHub Pages:** https://jihadaries.github.io/JoY/demo/ (see below)
+- **The invitation:** https://jihadaries.github.io/JoY-engagement-invitation/ (each guest's link adds their code after `#`)
+- **Public demo on GitHub Pages:** https://jihadaries.github.io/JoY-engagement-invitation/demo/ (see below)
 
 ## Privacy rules for this repository
 
@@ -23,7 +23,7 @@ the social preview is generic. Test data in the tests and `scripts/sheet-mock.mj
 
 | Part | Where |
 | --- | --- |
-| Guest page (`/JoY/#<code>`) | `invite.html`, `src/invite/` (story engine `scroll.ts`, RSVP `rsvp.ts`, copy `i18n.ts`), built into the top of `docs/` |
+| Guest page (`/JoY-engagement-invitation/#<code>`) | `invite.html`, `src/invite/` (story engine `scroll.ts`, RSVP `rsvp.ts`, copy `i18n.ts`), built into the top of `docs/` |
 | The Google Sheet's script | `src/sheet/` (logic in `core.ts`, sheet access in `main.ts`), built into `apps-script/Code.gs` |
 | Validation shared by page and sheet | `src/shared/` |
 
@@ -77,7 +77,7 @@ The differences:
 Rebuilding the demo leaves the live page at the top of `docs/` alone.
 
 To compare a new version with the current demo before replacing it, `npm run build:preview` builds
-it into `docs/preview/`, served at https://jihadaries.github.io/JoY/preview/ next to the
+it into `docs/preview/`, served at https://jihadaries.github.io/JoY-engagement-invitation/preview/ next to the
 current one. Once the couple approves it, `npm run build:pages` rebuilds the main demo from the
 new code and removes the preview.
 GitHub Pages is public, so never put real guest data in the demo.

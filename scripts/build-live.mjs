@@ -1,5 +1,5 @@
 // Builds the live invitation into the top of docs/, served by GitHub Pages at
-// https://jihadaries.github.io/JoY/#<link code>. The demo (docs/demo/) and preview
+// https://jihadaries.github.io/JoY-engagement-invitation/#<link code>. The demo (docs/demo/) and preview
 // (docs/preview/) beside it are left alone.
 // It holds no guest data: each guest's page asks the Google Sheet's script for their own invitation.
 import { execFileSync } from "node:child_process";

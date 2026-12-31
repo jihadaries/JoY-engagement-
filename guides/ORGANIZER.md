@@ -115,7 +115,7 @@ their link.
 | **Venue is final** | Unticked, guests see *to be confirmed*, and no venue or map link. |
 | **Map link** | A Google Maps link. Leave out anything after `?` (for example `?g_st=ic`). |
 | **Reply by** | For example `2027-01-15`. |
-| **Invitation address** | The guest page's address, `https://jihadaries.github.io/JoY/`. Don't change it unless the site moves: every link and WhatsApp message follows it. |
+| **Invitation address** | The guest page's address, `https://jihadaries.github.io/JoY-engagement-invitation/`. Don't change it unless the site moves: every link and WhatsApp message follows it. |
 
 If a setting can't be read, the menu commands tell you which one, and guests see the value from
 setup meanwhile (for example 3:00 PM and 15 January).
