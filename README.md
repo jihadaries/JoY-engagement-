@@ -56,7 +56,9 @@ npm run sheet:local    # the guest page with a stand-in Google Sheet, at http://
 Builds:
 
 - `npm run build:sheet` regenerates `apps-script/Code.gs` after a change in `src/sheet/` or `src/shared/`.
-  Commit it, and paste it into the sheet ([SETUP.md](guides/SETUP.md#updating-the-script-later)).
+  Commit it. Once merged, `.github/workflows/deploy-sheet-script.yml` updates and deploys the sheet's
+  script ([AUTO-DEPLOY.md](guides/AUTO-DEPLOY.md)); without its secrets, paste it into the sheet by hand
+  ([SETUP.md](guides/SETUP.md#updating-the-script-later)).
 - `npm run build:live` builds the live guest page into the top of `docs/`, using `sheetApi` from `live.config.json`.
   It leaves `docs/demo/` and `docs/preview/` alone.
 - `npm run assets` regenerates the optimised images in `src/assets/gen/` from `developer-assets/`.

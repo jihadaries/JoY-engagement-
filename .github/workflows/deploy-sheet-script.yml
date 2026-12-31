@@ -1,0 +1,70 @@
+# Updates the Google Sheet's script when apps-script/ changes on main, then deploys it as a
+# new version of the existing web app deployment, so the web app address stays the same.
+# Setup (once, by the owner): guides/AUTO-DEPLOY.md. Until its two secrets are saved,
+# this does nothing. The deployment's ID is the one in the web app address in live.config.json.
+name: Deploy the Sheet's script
+
+on:
+  push:
+    branches: [main]
+    paths: ["apps-script/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deployment at a time, in order.
+concurrency:
+  group: sheet-script
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    # Never on someone else's copy of the repository.
+    if: github.repository == 'jihadaries/JoY-engagement-invitation'
+    env:
+      CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+      SCRIPT_ID: ${{ secrets.SCRIPT_ID }}
+    steps:
+      - name: Check the secrets are saved
+        id: ready
+        run: |
+          if [ -n "$CLASPRC_JSON" ] && [ -n "$SCRIPT_ID" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Automatic deployment isn't set up yet (guides/AUTO-DEPLOY.md). Paste apps-script/Code.gs by hand this time."
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.ready.outputs.ready == 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.ready.outputs.ready == 'true'
+        with:
+          node-version: 22
+
+      - name: Sign in to Google
+        if: steps.ready.outputs.ready == 'true'
+        run: |
+          umask 077
+          printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
+          node -e 'JSON.parse(require("fs").readFileSync(process.env.HOME + "/.clasprc.json", "utf8"))' \
+            || { echo "::error::The CLASPRC_JSON secret isn't valid JSON. Save the whole contents of .clasprc.json again."; exit 1; }
+          printf '{"scriptId":"%s","rootDir":"apps-script"}' "$SCRIPT_ID" > .clasp.json
+          # https://script.google.com/macros/s/<deployment ID>/exec
+          id=$(node -p 'require("./live.config.json").sheetApi.match(/\/macros\/s\/([A-Za-z0-9_-]+)\/exec$/)?.[1] ?? ""')
+          [ -n "$id" ] || { echo "::error::live.config.json has no web app address."; exit 1; }
+          echo "DEPLOYMENT_ID=$id" >> "$GITHUB_ENV"
+
+      - name: Update the script
+        if: steps.ready.outputs.ready == 'true'
+        run: npx --yes @google/clasp@3.4.1 push --force
+
+      - name: Deploy it as a new version
+        if: steps.ready.outputs.ready == 'true'
+        run: npx --yes @google/clasp@3.4.1 update-deployment "$DEPLOYMENT_ID" --description "From ${GITHUB_SHA::7}"
+
+      - name: Forget the sign-in
+        if: always()
+        run: rm -f "$HOME/.clasprc.json" .clasp.json
