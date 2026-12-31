@@ -95,7 +95,8 @@ describe("setting up", () => {
     expect(cell(2, "Link")).toBe(`https://jihadaries.github.io/JoY-engagement-invitation/#${token}`);
     const formula = guestsTab().getRange(2, col("WhatsApp")).getFormulas()[0][0];
     expect(formula).toContain("https://wa.me/201012345678?text=");
-    expect(decodeURIComponent(formula)).toContain("يسعدنا أن ندعوك");
+    expect(decodeURIComponent(formula)).toContain("حبّينا نشارككم فرحة خطوبتنا");
+    expect(decodeURIComponent(formula)).toContain(`${cell(2, "Link")}\n`);
     expect(cell(2, "Status")).toBe("Waiting");
     expect(fake.alerts.at(-1)).toContain("Created 4 new links");
     gs.createLinks();
