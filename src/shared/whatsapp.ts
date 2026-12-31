@@ -1,6 +1,8 @@
 import type { Lang } from "./types";
 
-// WhatsApp message wording, from the couple on 31 Dec 2026 (sent from 7 Jan, so it opens with New Year wishes).
+// WhatsApp message wording, from the couple on 31 Dec 2026 (sent from 7 Jan, so it opens with New Year
+// wishes). Paragraphs are separated by a blank line. The English follows the Arabic; its line before
+// the link is the one on the couple's invitation card.
 export function whatsappMessage(guest: { displayName: string; language: Lang; link: string }): string {
   const byLang: Record<Lang, string[]> = {
     ar: [
@@ -8,23 +10,19 @@ export function whatsappMessage(guest: { displayName: string; language: Lang; li
       "كل سنة وأنتم بخير، يا رب السنة الجديدة تكون بداية لكل حاجة حلوة، وربنا يرزقكم فيها الخير والرضا والسكينة.",
       "لكل حكاية لحظات حلوة، ولكل فرحة ناس بيخلّوها أحلى.",
       "ولأن ليكم في حكايتنا مكان، حبّينا نشارككم فرحة خطوبتنا.",
-      "لنا حكاية نفسنا نشاركها معاكم:",
-      guest.link,
-      "بكل الحب،",
-      "جهاد وياسر",
+      `التفاصيل في رابط الدعوة:\n${guest.link}`,
+      "بكل الحب،\nجهاد وياسر",
     ],
     en: [
       `Dear ${guest.displayName} 🌿`,
       "Happy New Year! May Allah make this year the beginning of beautiful things and bless you with goodness, contentment and peace.",
       "Every story has its beautiful moments, and every celebration has people who make it even more special.",
       "Because you have a place in our story, we'd love to share our engagement celebration with you.",
-      "We have a story we'd love to share with you:",
-      guest.link,
-      "With love,",
-      "Jihad & Yasser",
+      `Details in your invitation link:\n${guest.link}`,
+      "With love,\nJihad & Yasser",
     ],
   };
-  return byLang[guest.language].join("\n");
+  return byLang[guest.language].join("\n\n");
 }
 
 /** A wa.me link that opens WhatsApp with the message ready; with no phone, WhatsApp asks whom to send it to. */

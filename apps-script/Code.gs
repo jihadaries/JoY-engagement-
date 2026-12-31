@@ -263,22 +263,18 @@ var JY = (function(exports) {
 				"كل سنة وأنتم بخير، يا رب السنة الجديدة تكون بداية لكل حاجة حلوة، وربنا يرزقكم فيها الخير والرضا والسكينة.",
 				"لكل حكاية لحظات حلوة، ولكل فرحة ناس بيخلّوها أحلى.",
 				"ولأن ليكم في حكايتنا مكان، حبّينا نشارككم فرحة خطوبتنا.",
-				"لنا حكاية نفسنا نشاركها معاكم:",
-				guest.link,
-				"بكل الحب،",
-				"جهاد وياسر"
+				`التفاصيل في رابط الدعوة:\n${guest.link}`,
+				"بكل الحب،\nجهاد وياسر"
 			],
 			en: [
 				`Dear ${guest.displayName} 🌿`,
 				"Happy New Year! May Allah make this year the beginning of beautiful things and bless you with goodness, contentment and peace.",
 				"Every story has its beautiful moments, and every celebration has people who make it even more special.",
 				"Because you have a place in our story, we'd love to share our engagement celebration with you.",
-				"We have a story we'd love to share with you:",
-				guest.link,
-				"With love,",
-				"Jihad & Yasser"
+				`Details in your invitation link:\n${guest.link}`,
+				"With love,\nJihad & Yasser"
 			]
-		}[guest.language].join("\n");
+		}[guest.language].join("\n\n");
 	}
 	/** A wa.me link that opens WhatsApp with the message ready; with no phone, WhatsApp asks whom to send it to. */
 	function whatsappUrl(guest) {
