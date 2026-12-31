@@ -2,7 +2,8 @@ import type { Lang } from "./types";
 
 // WhatsApp message wording, from the couple on 31 Dec 2026 (sent from 7 Jan, so it opens with New Year
 // wishes). Paragraphs are separated by a blank line. The English follows the Arabic; its line before
-// the link is the one on the couple's invitation card.
+// the link is the one on the couple's invitation card. The sign-off is just their names (no
+// "with love"), so the same message suits family, friends and colleagues.
 export function whatsappMessage(guest: { displayName: string; language: Lang; link: string }): string {
   const byLang: Record<Lang, string[]> = {
     ar: [
@@ -11,7 +12,7 @@ export function whatsappMessage(guest: { displayName: string; language: Lang; li
       "لكل حكاية لحظات حلوة، ولكل فرحة ناس بيخلّوها أحلى.",
       "ولأن ليكم في حكايتنا مكان، حبّينا نشارككم فرحة خطوبتنا.",
       `التفاصيل في رابط الدعوة:\n${guest.link}`,
-      "بكل الحب،\nجهاد وياسر",
+      "جهاد وياسر",
     ],
     en: [
       `Dear ${guest.displayName} 🌿`,
@@ -19,7 +20,7 @@ export function whatsappMessage(guest: { displayName: string; language: Lang; li
       "Every story has its beautiful moments, and every celebration has people who make it even more special.",
       "Because you have a place in our story, we'd love to share our engagement celebration with you.",
       `Details in your invitation link:\n${guest.link}`,
-      "With love,\nJihad & Yasser",
+      "Jihad & Yasser",
     ],
   };
   return byLang[guest.language].join("\n\n");
