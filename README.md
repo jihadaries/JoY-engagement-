@@ -56,7 +56,9 @@ npm run sheet:local    # the guest page with a stand-in Google Sheet, at http://
 Builds:
 
 - `npm run build:sheet` regenerates `apps-script/Code.gs` after a change in `src/sheet/` or `src/shared/`.
-  Commit it, and paste it into the sheet ([SETUP.md](guides/SETUP.md#updating-the-script-later)).
+  Commit it. Once merged, `.github/workflows/deploy-sheet-script.yml` updates and deploys the sheet's
+  script ([AUTO-DEPLOY.md](guides/AUTO-DEPLOY.md)); without its secrets, paste it into the sheet by hand
+  ([SETUP.md](guides/SETUP.md#updating-the-script-later)).
 - `npm run build:live` builds the live guest page into the top of `docs/`, using `sheetApi` from `live.config.json`.
   It leaves `docs/demo/` and `docs/preview/` alone.
 - `npm run assets` regenerates the optimised images in `src/assets/gen/` from `developer-assets/`.
@@ -99,7 +101,8 @@ Android phone: open a test link, scroll the whole story, reply, edit the reply a
 ## Copy
 
 All guest-page wording comes from the brief, or was added during the build and approved by the
-couple on 18 December 2026. That includes the WhatsApp message in `src/shared/whatsapp.ts`.
+couple on 18 December 2026. The WhatsApp message in `src/shared/whatsapp.ts` is the couple's
+own wording of 31 December 2026, with New Year wishes (links go out from 7 January).
 The text lives in `src/invite/i18n.ts`. New strings need their review before launch.
 On 18 December 2026 the couple rewrote the story lines for Jihad and Yasser, the invitation line,
 the tagline's English and the reply wording ("confirm"); those are their own words.

@@ -27,7 +27,27 @@ describe("language and side", () => {
 describe("WhatsApp", () => {
   it("uses the approved wording with the guest's own link", () => {
     const ar = whatsappMessage({ displayName: "نور", language: "ar", link: "https://x.test/#abc" });
-    expect(ar).toBe("السلام عليكم نور 🌿\nيسعدنا أن ندعوك لمشاركتنا فرحة خطوبتنا.\nهذه دعوتك الخاصة:\nhttps://x.test/#abc\n\nجهاد وياسر");
+    expect(ar).toBe(
+      "السلام عليكم يا نور 🌿\n" +
+        "كل سنة وأنتم بخير، يا رب السنة الجديدة تكون بداية لكل حاجة حلوة، وربنا يرزقكم فيها الخير والرضا والسكينة.\n" +
+        "لكل حكاية لحظات حلوة، ولكل فرحة ناس بيخلّوها أحلى.\n" +
+        "ولأن ليكم في حكايتنا مكان، حبّينا نشارككم فرحة خطوبتنا.\n" +
+        "لنا حكاية نفسنا نشاركها معاكم:\n" +
+        "https://x.test/#abc\n" +
+        "بكل الحب،\n" +
+        "جهاد وياسر",
+    );
+    const en = whatsappMessage({ displayName: "Alex", language: "en", link: "https://x.test/#abc" });
+    expect(en).toBe(
+      "Dear Alex 🌿\n" +
+        "Happy New Year! May Allah make this year the beginning of beautiful things and bless you with goodness, contentment and peace.\n" +
+        "Every story has its beautiful moments, and every celebration has people who make it even more special.\n" +
+        "Because you have a place in our story, we'd love to share our engagement celebration with you.\n" +
+        "We have a story we'd love to share with you:\n" +
+        "https://x.test/#abc\n" +
+        "With love,\n" +
+        "Jihad & Yasser",
+    );
     const url = whatsappUrl({ displayName: "Alex", language: "en", link: "https://x.test/#abc", phone: "447700900123" });
     expect(url.startsWith("https://wa.me/447700900123?text=Dear%20Alex")).toBe(true);
     expect(decodeURIComponent(url)).toContain("https://x.test/#abc");

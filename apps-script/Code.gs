@@ -258,9 +258,27 @@ var JY = (function(exports) {
 	// src/shared/whatsapp.ts
 	function whatsappMessage(guest) {
 		return {
-			ar: `السلام عليكم ${guest.displayName} 🌿\nيسعدنا أن ندعوك لمشاركتنا فرحة خطوبتنا.\nهذه دعوتك الخاصة:\n${guest.link}\n\nجهاد وياسر`,
-			en: `Dear ${guest.displayName} 🌿\nWe would love for you to join us in celebrating our engagement.\nHere is your personal invitation:\n${guest.link}\n\nJihad & Yasser`
-		}[guest.language];
+			ar: [
+				`السلام عليكم يا ${guest.displayName} 🌿`,
+				"كل سنة وأنتم بخير، يا رب السنة الجديدة تكون بداية لكل حاجة حلوة، وربنا يرزقكم فيها الخير والرضا والسكينة.",
+				"لكل حكاية لحظات حلوة، ولكل فرحة ناس بيخلّوها أحلى.",
+				"ولأن ليكم في حكايتنا مكان، حبّينا نشارككم فرحة خطوبتنا.",
+				"لنا حكاية نفسنا نشاركها معاكم:",
+				guest.link,
+				"بكل الحب،",
+				"جهاد وياسر"
+			],
+			en: [
+				`Dear ${guest.displayName} 🌿`,
+				"Happy New Year! May Allah make this year the beginning of beautiful things and bless you with goodness, contentment and peace.",
+				"Every story has its beautiful moments, and every celebration has people who make it even more special.",
+				"Because you have a place in our story, we'd love to share our engagement celebration with you.",
+				"We have a story we'd love to share with you:",
+				guest.link,
+				"With love,",
+				"Jihad & Yasser"
+			]
+		}[guest.language].join("\n");
 	}
 	/** A wa.me link that opens WhatsApp with the message ready; with no phone, WhatsApp asks whom to send it to. */
 	function whatsappUrl(guest) {

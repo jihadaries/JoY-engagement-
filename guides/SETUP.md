@@ -92,7 +92,11 @@ Then follow [ORGANIZER.md](ORGANIZER.md) to add everyone and send the links.
 
 ## Updating the script later
 
-When the script in this repository changes:
+**Automatically:** set it up once with [AUTO-DEPLOY.md](AUTO-DEPLOY.md). Every change merged into
+`main` then updates and deploys the script by itself; only step 3 below is still yours, when a change
+adds columns or tabs.
+
+**By hand,** when the script in this repository changes:
 
 1. Open **Extensions → Apps Script**, replace all of `Code.gs` with the new version and **Save**.
 2. Click **Deploy → Manage deployments**, select the *Invitation* deployment, click the pencil,
