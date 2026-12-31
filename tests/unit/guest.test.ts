@@ -28,23 +28,23 @@ describe("WhatsApp", () => {
   it("uses the approved wording with the guest's own link", () => {
     const ar = whatsappMessage({ displayName: "نور", language: "ar", link: "https://x.test/#abc" });
     expect(ar).toBe(
-      "السلام عليكم يا نور 🌿\n" +
-        "كل سنة وأنتم بخير، يا رب السنة الجديدة تكون بداية لكل حاجة حلوة، وربنا يرزقكم فيها الخير والرضا والسكينة.\n" +
-        "لكل حكاية لحظات حلوة، ولكل فرحة ناس بيخلّوها أحلى.\n" +
-        "ولأن ليكم في حكايتنا مكان، حبّينا نشارككم فرحة خطوبتنا.\n" +
-        "لنا حكاية نفسنا نشاركها معاكم:\n" +
-        "https://x.test/#abc\n" +
+      "السلام عليكم يا نور 🌿\n\n" +
+        "كل سنة وأنتم بخير، يا رب السنة الجديدة تكون بداية لكل حاجة حلوة، وربنا يرزقكم فيها الخير والرضا والسكينة.\n\n" +
+        "لكل حكاية لحظات حلوة، ولكل فرحة ناس بيخلّوها أحلى.\n\n" +
+        "ولأن ليكم في حكايتنا مكان، حبّينا نشارككم فرحة خطوبتنا.\n\n" +
+        "التفاصيل في رابط الدعوة:\n" +
+        "https://x.test/#abc\n\n" +
         "بكل الحب،\n" +
         "جهاد وياسر",
     );
     const en = whatsappMessage({ displayName: "Alex", language: "en", link: "https://x.test/#abc" });
     expect(en).toBe(
-      "Dear Alex 🌿\n" +
-        "Happy New Year! May Allah make this year the beginning of beautiful things and bless you with goodness, contentment and peace.\n" +
-        "Every story has its beautiful moments, and every celebration has people who make it even more special.\n" +
-        "Because you have a place in our story, we'd love to share our engagement celebration with you.\n" +
-        "We have a story we'd love to share with you:\n" +
-        "https://x.test/#abc\n" +
+      "Dear Alex 🌿\n\n" +
+        "Happy New Year! May Allah make this year the beginning of beautiful things and bless you with goodness, contentment and peace.\n\n" +
+        "Every story has its beautiful moments, and every celebration has people who make it even more special.\n\n" +
+        "Because you have a place in our story, we'd love to share our engagement celebration with you.\n\n" +
+        "Details in your invitation link:\n" +
+        "https://x.test/#abc\n\n" +
         "With love,\n" +
         "Jihad & Yasser",
     );
