@@ -74,6 +74,11 @@ test("the top-level address is the live invitation, not the demo", async ({ page
   expect(html).toContain('http-equiv="Content-Security-Policy"');
   expect(html).toContain('property="og:url" content="https://jihadaries.github.io/JoY-engagement-invitation/"');
   expect(html).not.toContain("demo-badge");
+  // WhatsApp's preview picture, at an absolute address that exists.
+  expect(html).toContain('property="og:image" content="https://jihadaries.github.io/JoY-engagement-invitation/og-card.jpg"');
+  const picture = await request.get(`${SITE}og-card.jpg`);
+  expect(picture.headers()["content-type"]).toContain("image/jpeg");
+  expect((await picture.body()).length).toBeLessThan(300_000);
   // Without a guest's code it asks nothing of the sheet and shows the invalid-link screen.
   const requests: string[] = [];
   page.on("request", (r) => requests.push(r.url()));
