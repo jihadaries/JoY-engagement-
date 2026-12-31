@@ -264,7 +264,7 @@ var JY = (function(exports) {
 				"لكل حكاية لحظات حلوة، ولكل فرحة ناس بيخلّوها أحلى.",
 				"ولأن ليكم في حكايتنا مكان، حبّينا نشارككم فرحة خطوبتنا.",
 				`التفاصيل في رابط الدعوة:\n${guest.link}`,
-				"بكل الحب،\nجهاد وياسر"
+				"جهاد وياسر"
 			],
 			en: [
 				`Dear ${guest.displayName} 🌿`,
@@ -272,7 +272,7 @@ var JY = (function(exports) {
 				"Every story has its beautiful moments, and every celebration has people who make it even more special.",
 				"Because you have a place in our story, we'd love to share our engagement celebration with you.",
 				`Details in your invitation link:\n${guest.link}`,
-				"With love,\nJihad & Yasser"
+				"Jihad & Yasser"
 			]
 		}[guest.language].join("\n\n");
 	}

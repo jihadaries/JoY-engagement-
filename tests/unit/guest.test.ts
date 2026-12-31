@@ -34,7 +34,6 @@ describe("WhatsApp", () => {
         "ولأن ليكم في حكايتنا مكان، حبّينا نشارككم فرحة خطوبتنا.\n\n" +
         "التفاصيل في رابط الدعوة:\n" +
         "https://x.test/#abc\n\n" +
-        "بكل الحب،\n" +
         "جهاد وياسر",
     );
     const en = whatsappMessage({ displayName: "Alex", language: "en", link: "https://x.test/#abc" });
@@ -45,7 +44,6 @@ describe("WhatsApp", () => {
         "Because you have a place in our story, we'd love to share our engagement celebration with you.\n\n" +
         "Details in your invitation link:\n" +
         "https://x.test/#abc\n\n" +
-        "With love,\n" +
         "Jihad & Yasser",
     );
     const url = whatsappUrl({ displayName: "Alex", language: "en", link: "https://x.test/#abc", phone: "447700900123" });
