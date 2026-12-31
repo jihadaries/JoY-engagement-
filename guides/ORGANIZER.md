@@ -14,7 +14,7 @@ which only appears on a computer. You don't need it: links are created as you ty
 ## Adding guests
 
 Each **person** gets their own link: one row per person. Household members can each have their
-own invitation, and one person can also reply for others in their household.
+own invitation, and one person can also reply for others in their household (see *Households*).
 
 | Column | What to type |
 | --- | --- |
@@ -22,7 +22,7 @@ own invitation, and one person can also reply for others in their household.
 | **Language** | **Arabic** or **English**. Empty means Arabic. |
 | **Phone** | Optional, for the WhatsApp button. Egyptian mobiles as `01xxxxxxxxx` get the country code automatically. |
 | **Side** | **Jihad**, **Yasser** or **Both**. Optional, for your own lists. |
-| **Household** | Optional, for your own grouping. Guests never see it. |
+| **Household** | Optional. Guests with exactly the same Household see each other's names when they reply (see *Households*). The label itself is never shown. |
 | **Notes** | Optional, private. Guests never see them. |
 | **New link** | A checkbox. Tick it only to replace a guest's link (see *Changing a link*). |
 
@@ -57,7 +57,8 @@ at most 20 letters. A word is optional, so a guest who can't think of one can st
 person a guest adds gets their own word.
 
 Each guest has a **Guest ID** (G001, G002…), given with their first link and never changed. The
-people a guest adds are numbered after it: G001-2, G001-3…
+people a guest types in are numbered after it: G001-2, G001-3… Someone picked from the household
+list keeps their own Guest ID.
 
 ## Replies
 
@@ -69,6 +70,7 @@ Replies appear in the sheet within seconds.
 | Waiting | Link created, no reply yet. |
 | Attending | **People coming** shows how many. **Who's coming** lists them. "(not coming themselves)" marks a guest who replied for others but isn't coming. |
 | Declined | Nobody from this invitation is coming. |
+| With (name) | A relative included this guest in their reply. They're counted in that reply, not as waiting. |
 
 - The **Words** column on each guest's row, and the **Attending** tab (one row per person coming),
   show each person's surprise word.
@@ -88,9 +90,33 @@ request shown to guests, not a lock.
 
 ### Possibly counted twice
 
-If a guest adds someone who also has their own invitation, or two guests add the same name, the
-**Check** column says so. Nothing is merged automatically. If it's the same person, ask one of them
-to update their reply.
+If a guest types in someone who also has their own invitation, or two guests type the same name,
+the **Check** column says so. Nothing is merged automatically. If it's the same person, ask one of
+them to update their reply. People picked from the household list are never flagged: they're
+matched by Guest ID, not by name.
+
+## Households
+
+Guests whose **Household** cells say exactly the same thing (capitals and spaces at the ends don't
+matter) are one household. When one of them replies "attending", the names of the others with a link
+appear as buttons under "From your household, choose who is coming with you". One tap includes that
+person, with their own surprise word, and a second tap takes them out. **Add another person** is
+still there for anyone not on the list.
+
+- **Only their own household.** A guest sees the names in their own household and nothing else:
+  not the household's label, no phone numbers or notes, no one from any other household. Keep the
+  column tidy, since a typo puts someone in the wrong household and shows them the wrong names.
+  A guest alone in their household, or with an empty cell, sees no buttons.
+- **Someone who replied themselves** shows as "Already replied" and can't be tapped. Only they can
+  answer for themselves.
+- **Someone a relative included** shows as "With (name)" to the rest of the household, so two
+  relatives can't both count them. Their own link tells them who included them.
+- **Their own answer wins.** If someone a relative included replies from their own link, their
+  answer replaces the relative's for them: they're taken out of the relative's reply, and the
+  **Log** says so. If that leaves the relative's reply with nobody coming, the **Check** column says
+  so.
+- **Counted once.** In the **Attending** tab, someone picked from the list has their own Guest ID,
+  so each person is one row and one seat.
 
 ## Changing a link
 

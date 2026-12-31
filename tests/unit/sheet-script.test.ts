@@ -112,8 +112,9 @@ describe("the guest page's requests", () => {
     expect(res.data.invitation).toEqual({ displayName: "سارة", language: "ar" });
     expect(res.data.rsvp).toBeNull();
     expect(res.data.event).toMatchObject({ startTime: "15:00", timeIsFinal: true, venueAr: "قاعة ماجيك، دار ضباط المهندسين بحلوان", rsvpDeadline: "2027-01-15" });
+    expect(res.data.household).toEqual([]);
     const text = JSON.stringify(res);
-    for (const other of ["نور", "Alex", "عمر", tokenOf(2), "phone", "household", "notes"]) expect(text).not.toContain(other);
+    for (const other of ["نور", "Alex", "عمر", tokenOf(2), "phone", "notes"]) expect(text).not.toContain(other);
   });
 
   it("unknown, malformed and garbled requests reveal nothing", () => {
@@ -187,6 +188,99 @@ describe("the guest page's requests", () => {
     const results = Array.from({ length: 21 }, (_, i) => gs.post(yes(tokenOf(2), [{ attending: true }], { expectedVersion: i })));
     expect(results.slice(0, 20).every((r: { ok: boolean }) => r.ok)).toBe(true);
     expect(results[20]).toEqual({ ok: false, error: "rate_limited" });
+  });
+});
+
+describe("households", () => {
+  // سارة (G003, row 4) and عمر (G004, row 5) share a household; نور (row 2) has one of her own.
+  const setHousehold = (row: number, value: string) => guestsTab().getRange(row, col("Household")).setValue(value);
+  const invite = (row: number) => gs.post({ action: "invite", token: tokenOf(row) }).data;
+  const tab = (name: string) => fake.book.getSheetByName(name)!.table();
+  beforeEach(() => {
+    setHousehold(4, "بيت سارة وعمر");
+    setHousehold(5, " بيت سارة وعمر");
+    setHousehold(2, "بيت نور");
+  });
+
+  it("shows a guest only the names in their own household, never the label or anyone else", () => {
+    const sara = invite(4);
+    expect(sara.household).toEqual([{ id: "G004", name: "عمر", state: "open" }]);
+    expect(sara.includedBy).toBeNull();
+    const text = JSON.stringify(sara);
+    for (const other of ["نور", "Alex", "بيت", tokenOf(5), "phone", "notes"]) expect(text).not.toContain(other);
+    // A household of one, or none, has no list.
+    expect(invite(2).household).toEqual([]);
+    expect(invite(3).household).toEqual([]);
+  });
+
+  it("including a relative counts them once, by their own Guest ID, and their link says so", () => {
+    // The name comes from the sheet, whatever the page sends.
+    const res = gs.post(yes(tokenOf(4), [{ attending: true }, { guestId: "G004", name: "x", word: "يمامة" }]));
+    expect(res.ok).toBe(true);
+    expect(res.data.rsvp.attendees[1]).toMatchObject({ name: "عمر", guestId: "G004", word: "يمامة" });
+    expect(res.data.household).toEqual([{ id: "G004", name: "عمر", state: "open" }]);
+    expect(cell(4, "Who's coming")).toBe("سارة, عمر");
+    expect(cell(5, "Status")).toBe("With سارة");
+    // Picked from the list, so no "may be counted twice" note.
+    expect(cell(4, "Check")).toBe("");
+    expect(tab("Attending").slice(1).map((r: unknown[]) => r.slice(0, 3))).toEqual([
+      ["G003", "سارة", "سارة"],
+      ["G004", "عمر", "سارة"],
+    ]);
+    expect(tab("Summary")).toContainEqual(["People coming", 2]);
+    // نور and Alex are still waiting; عمر is not.
+    expect(tab("Summary")).toContainEqual(["Waiting for a reply", 2]);
+    const omar = invite(5);
+    expect(omar.includedBy).toBe("سارة");
+    expect(omar.rsvp).toBeNull();
+    expect(omar.household).toEqual([{ id: "G003", name: "سارة", state: "replied" }]);
+  });
+
+  it("a guest's own answer wins and takes them out of the relative's reply", () => {
+    gs.post(yes(tokenOf(4), [{ attending: true }, { guestId: "G004" }]));
+    const own = gs.post({ ...yes(tokenOf(5), []), attendance: "no" });
+    expect(own.ok).toBe(true);
+    expect(cell(5, "Status")).toBe("Declined");
+    expect(cell(4, "Who's coming")).toBe("سارة");
+    expect(cell(4, "People coming")).toBe(1);
+    const sara = invite(4);
+    expect(sara.rsvp.version).toBe(2);
+    expect(sara.rsvp.attendees.map((a: { name: string }) => a.name)).toEqual(["سارة"]);
+    expect(sara.household).toEqual([{ id: "G004", name: "عمر", state: "replied" }]);
+    expect(invite(5).includedBy).toBeNull();
+    expect(tab("Attending").slice(1).map((r: unknown[]) => r[0])).toEqual(["G003"]);
+    expect(tab("Log").at(-1)!.slice(1)).toEqual(["سارة", "Changed reply", "عمر replied themselves"]);
+    // A page opened before عمر replied can't put him back: he is left out quietly.
+    const again = gs.post(yes(tokenOf(4), [{ attending: true }, { guestId: "G004" }], { expectedVersion: 2 }));
+    expect(again.data.rsvp.attendees).toHaveLength(1);
+  });
+
+  it("flags a reply left with nobody coming once the relative replied themselves", () => {
+    gs.post(yes(tokenOf(4), [{ attending: false }, { guestId: "G004" }]));
+    expect(cell(4, "Check")).toBe("");
+    gs.post(yes(tokenOf(5), [{ attending: true }]));
+    expect(cell(4, "People coming")).toBe(0);
+    expect(cell(4, "Check")).toBe("Nobody in this reply is coming any more");
+    expect(tab("Summary")).toContainEqual(["People coming", 1]);
+  });
+
+  it("someone already with one relative can't be included by another", () => {
+    setHousehold(2, "بيت سارة وعمر");
+    gs.post(yes(tokenOf(4), [{ attending: true }, { guestId: "G004" }]));
+    expect(invite(2).household).toEqual([
+      { id: "G003", name: "سارة", state: "replied" },
+      { id: "G004", name: "عمر", state: "with", withName: "سارة" },
+    ]);
+    const res = gs.post(yes(tokenOf(2), [{ attending: true }, { guestId: "G004" }]));
+    expect(res.data.rsvp.attendees).toHaveLength(1);
+    expect(tab("Attending").slice(1).filter((r: unknown[]) => r[0] === "G004")).toHaveLength(1);
+  });
+
+  it("refuses a Guest ID from outside the household, or the same person twice", () => {
+    expect(gs.post(yes(tokenOf(4), [{ attending: true }, { guestId: "G002" }]))).toMatchObject({ ok: false, error: "invalid" });
+    expect(gs.post(yes(tokenOf(2), [{ attending: true }, { guestId: "G004" }]))).toMatchObject({ ok: false, error: "invalid" });
+    expect(gs.post(yes(tokenOf(4), [{ attending: true }, { guestId: "G004" }, { guestId: "G004" }]))).toMatchObject({ ok: false, error: "invalid" });
+    expect(cell(4, "Status")).toBe("Waiting");
   });
 });
 

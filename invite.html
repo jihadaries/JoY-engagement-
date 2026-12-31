@@ -133,6 +133,7 @@
       <p class="eyebrow" data-i18n="rsvpLabel">ننتظركم</p>
       <h2 id="rsvpTitle" data-i18n="rsvpTitle">هل ستشاركوننا فرحتنا؟</h2>
       <form id="rsvpForm" novalidate>
+        <p class="included-note" id="includedNote" hidden></p>
         <fieldset class="attendance">
           <legend class="sr-only" data-i18n="attendanceLegend">الحضور</legend>
           <label class="choice"><input type="radio" name="attendance" value="yes"><span><span class="choice-icon" aria-hidden="true">✓</span><span data-i18n="yes">يسعدنا الحضور</span></span></label>
@@ -146,6 +147,10 @@
             <p data-i18n="surpriseNote"></p>
           </div>
           <div id="people"></div>
+          <div class="household" id="household" hidden>
+            <p class="household-title" id="householdTitle" data-i18n="householdTitle">من أهل بيتكم</p>
+            <div class="household-members" id="householdMembers" role="group" aria-labelledby="householdTitle"></div>
+          </div>
           <button class="add" id="add" type="button"><span aria-hidden="true">＋</span> <span data-i18n="add">إضافة شخص آخر</span></button>
           <p class="guest-count" id="guestCount" aria-live="polite"></p>
         </div>

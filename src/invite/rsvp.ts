@@ -1,7 +1,7 @@
 // The RSVP form. State lives here, outside the DOM, so switching language only re-renders labels
 // and never loses what the guest typed.
 import { checkWord, headcount, LIMITS, validateRsvp, type FieldError, type RsvpRecord } from "../shared/rsvp";
-import type { Lang } from "../shared/types";
+import type { HouseholdMember, Lang } from "../shared/types";
 import { submitRsvp } from "./api";
 import { digits, listNames, t, type CopyKey } from "./i18n";
 
@@ -13,6 +13,8 @@ interface Person {
   /** Whether the guest has typed in the word field yet: no feedback before that. */
   wordTyped: boolean;
   primary: boolean;
+  /** A household member picked from the list: their Guest ID. Their name is fixed. */
+  guestId: string | null;
 }
 
 interface State {
@@ -24,6 +26,7 @@ interface State {
   formError: CopyKey | null;
   fieldErrors: Record<string, FieldError>;
   requestId: string | null;
+  household: HouseholdMember[];
 }
 
 export interface RsvpController {
@@ -32,9 +35,16 @@ export interface RsvpController {
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
 
-export function createRsvp(opts: { token: string; displayName: string; existing: RsvpRecord | null; getLang: () => Lang }): RsvpController {
+export function createRsvp(opts: {
+  token: string;
+  displayName: string;
+  existing: RsvpRecord | null;
+  household: HouseholdMember[];
+  includedBy: string | null;
+  getLang: () => Lang;
+}): RsvpController {
   let nextKey = 1;
-  const primary = (): Person => ({ key: nextKey++, name: opts.displayName, attending: true, word: "", wordTyped: false, primary: true });
+  const primary = (): Person => ({ key: nextKey++, name: opts.displayName, attending: true, word: "", wordTyped: false, primary: true, guestId: null });
 
   const state: State = {
     attendance: "",
@@ -45,6 +55,7 @@ export function createRsvp(opts: { token: string; displayName: string; existing:
     formError: null,
     fieldErrors: {},
     requestId: null,
+    household: opts.household,
   };
   loadRecord(opts.existing);
 
@@ -61,6 +72,7 @@ export function createRsvp(opts: { token: string; displayName: string; existing:
         word: a.word ?? "",
         wordTyped: false,
         primary: a.isPrimary,
+        guestId: a.guestId ?? null,
       }));
       if (!state.people[0]?.primary) state.people.unshift(primary());
     } else {
@@ -86,7 +98,7 @@ export function createRsvp(opts: { token: string; displayName: string; existing:
   );
   $("#add").addEventListener("click", () => {
     if (state.people.length >= LIMITS.peopleMax) return;
-    state.people.push({ key: nextKey++, name: "", attending: true, word: "", wordTyped: false, primary: false });
+    state.people.push({ key: nextKey++, name: "", attending: true, word: "", wordTyped: false, primary: false, guestId: null });
     touched();
     renderPeople();
     peopleRoot.querySelector<HTMLInputElement>(`#p${state.people.at(-1)!.key}-name`)?.focus();
@@ -219,12 +231,12 @@ export function createRsvp(opts: { token: string; displayName: string; existing:
     state.people.forEach((person, index) => {
       const card = document.createElement("section");
       card.className = "person";
-      card.setAttribute("aria-label", person.primary ? opts.displayName : `${t(L, "guest")} ${digits(L, index)}`);
+      card.setAttribute("aria-label", person.primary ? opts.displayName : person.guestId ? person.name : `${t(L, "guest")} ${digits(L, index)}`);
       const head = document.createElement("div");
       head.className = "person-head";
       const title = document.createElement("strong");
-      // The invited guest's own name is fixed by the invitation, so it is a heading, not a field.
-      title.textContent = person.primary ? opts.displayName : t(L, "guest");
+      // The invited guest's own name, and a household member's, are fixed by the sheet: a heading, not a field.
+      title.textContent = person.primary ? opts.displayName : person.guestId ? person.name : t(L, "guest");
       head.append(title);
       if (!person.primary) {
         const remove = document.createElement("button");
@@ -242,7 +254,7 @@ export function createRsvp(opts: { token: string; displayName: string; existing:
         head.append(remove);
       }
       card.append(head);
-      if (!person.primary) card.append(...nameField(person, index));
+      if (!person.primary && !person.guestId) card.append(...nameField(person, index));
 
       if (person.primary) {
         // A guest may answer for others without attending themselves.
@@ -274,8 +286,58 @@ export function createRsvp(opts: { token: string; displayName: string; existing:
       peopleRoot.append(card);
     });
     $<HTMLButtonElement>("#add").hidden = state.people.length >= LIMITS.peopleMax;
+    renderHousehold();
     renderCount();
   }
+
+  /**
+   * The guest's household as buttons: tap a name to include them, tap again to take them out.
+   * Someone who replied themselves, or is with another relative, can't be picked.
+   */
+  function renderHousehold() {
+    const L = lang();
+    const root = $("#householdMembers");
+    root.replaceChildren();
+    $("#household").hidden = state.household.length === 0;
+    for (const m of state.household) {
+      const included = state.people.some((p) => p.guestId === m.id);
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "member";
+      const name = document.createElement("span");
+      name.className = "member-name";
+      name.textContent = m.name;
+      button.append(name);
+      const taken = !included && m.state !== "open";
+      if (taken) {
+        button.disabled = true;
+        const note = document.createElement("span");
+        note.className = "member-state";
+        note.textContent = m.state === "replied" ? t(L, "memberReplied") : t(L, "memberWith", { name: m.withName ?? "" });
+        button.append(note);
+      } else {
+        button.setAttribute("aria-pressed", String(included));
+        button.addEventListener("click", () => {
+          const at = state.people.findIndex((p) => p.guestId === m.id);
+          if (at >= 0) {
+            state.people.splice(at, 1);
+            state.fieldErrors = {};
+          } else {
+            if (state.people.length >= LIMITS.peopleMax) return;
+            state.people.push({ key: nextKey++, name: m.name, attending: true, word: "", wordTyped: false, primary: false, guestId: m.id });
+          }
+          touched();
+          renderPeople();
+          root.querySelector<HTMLButtonElement>(`[data-id="${m.id}"]`)?.focus();
+        });
+      }
+      button.dataset.id = m.id;
+      root.append(button);
+    }
+  }
+
+  /** Household names by Guest ID, for checking the reply before it is sent. */
+  const members = () => new Map(state.household.map((m) => [m.id, m.name]));
 
   function attendingCount() {
     return state.people.filter((p) => p.attending).length;
@@ -292,6 +354,10 @@ export function createRsvp(opts: { token: string; displayName: string; existing:
 
   function render(newLang?: Lang) {
     const L = newLang ?? lang();
+    // A relative included this guest; shown until the guest replies themselves.
+    const note = $("#includedNote");
+    note.hidden = !opts.includedBy || state.version > 0;
+    note.textContent = opts.includedBy ? t(L, "includedNote", { name: opts.includedBy }) : "";
     form.querySelectorAll<HTMLInputElement>("[name=attendance]").forEach((r) => (r.checked = r.value === state.attendance));
     const attending = $("#attending");
     attending.hidden = state.attendance !== "yes";
@@ -326,8 +392,8 @@ export function createRsvp(opts: { token: string; displayName: string; existing:
       render();
       return;
     }
-    const attendees = state.people.map((p) => ({ name: p.name, attending: p.attending, word: p.word }));
-    const check = validateRsvp({ attendance: state.attendance, attendees }, opts.displayName);
+    const attendees = state.people.map((p) => ({ name: p.name, attending: p.attending, word: p.word, ...(p.guestId ? { guestId: p.guestId } : {}) }));
+    const check = validateRsvp({ attendance: state.attendance, attendees }, opts.displayName, members());
     state.fieldErrors = check.fieldErrors;
     state.formError = check.formError === "nobody_attending" ? "errNobody" : check.formError === "attendance_required" ? "errChoose" : null;
     if (!check.ok) {
@@ -348,6 +414,7 @@ export function createRsvp(opts: { token: string; displayName: string; existing:
     });
     state.saving = false;
 
+    if (result.data?.household) state.household = result.data.household;
     if (result.ok) {
       loadRecord(result.data.rsvp);
       state.requestId = null;

@@ -253,6 +253,17 @@ html[lang="ar"] .person input.word-input { direction: rtl; text-align: right; }
 .self-switch input:checked::after { transform: translateX(20px); }
 html[dir="rtl"] .self-switch input:checked::after { transform: translateX(-20px); }
 .self-hint { font: 16px/1.7 var(--ui); color: var(--muted); background: #f3f1e6; padding: 8px 12px; border-radius: 3px; margin-bottom: 6px; }
+/* The guest's household: tap a name to include them. */
+.household { margin: 4px 0 14px; text-align: start; }
+.household-title { font: 16px/1.6 var(--ui); color: var(--muted); margin-bottom: 8px; }
+.household-members { display: flex; flex-wrap: wrap; gap: 8px; }
+.member { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-height: 44px; padding: 6px 16px; border: 1px solid var(--sage); border-radius: 999px; background: #fffcf7; color: var(--emerald); font: 17px/1.3 var(--ui); }
+.member[aria-pressed="false"]:not(:disabled) > .member-name::before { content: "＋ "; }
+.member[aria-pressed="true"] { background: var(--emerald); border-color: var(--emerald); color: #fffcf7; }
+.member[aria-pressed="true"] > .member-name::before { content: "✓ "; }
+.member:disabled { border-style: dashed; color: var(--muted); background: transparent; }
+.member-state { font-size: 13px; }
+.included-note { font: 16px/1.7 var(--ui); color: var(--emerald); background: #eef0e4; border-inline-start: 3px solid var(--sage); padding: 10px 14px; border-radius: 3px; margin-bottom: 16px; text-align: start; }
 .add { width: 100%; min-height: 48px; background: transparent; border: 1px dashed var(--sage); border-radius: 3px; font: 17px var(--ui); color: var(--emerald); }
 .guest-count { font: 16px var(--ui); color: var(--muted); margin: 11px 0 23px; }
 .form-error { color: #8f3624; background: #f8ebe5; border: 1px solid #e4c4b8; border-radius: 3px; padding: 10px 14px; font: 17px/1.65 var(--ui); margin: 0 0 16px; }

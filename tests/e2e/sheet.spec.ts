@@ -58,3 +58,64 @@ test("a reply from the page lands in the sheet's tabs", async ({ page, request }
   expect(tabs.Words).toContainEqual([alex[header.indexOf("Guest ID")], "Alex", "", "Jasmine", "Attending", expect.any(String)]);
   expect((tabs.Log as string[][]).at(-1)!.slice(1)).toEqual(["Alex", "Replied", "Attending, 2 people"]);
 });
+
+test("a guest includes a relative from their household with one tap, and the relative's own answer wins", async ({ page, request }) => {
+  await resetReply(request, "sara");
+  await resetReply(request, "omar");
+  await openInvite(page, GUESTS.sara);
+  await page.locator("#rsvp").scrollIntoViewIfNeeded();
+  await page.getByRole("radio", { name: "يسعدنا الحضور" }).check();
+  const omar = page.locator("#householdMembers").getByRole("button", { name: /عمر/ });
+  await expect(omar).toHaveAttribute("aria-pressed", "false");
+  await omar.click();
+  await expect(omar).toHaveAttribute("aria-pressed", "true");
+  // His card has his name as a heading, not a field to type in, and his own word.
+  const card = page.locator(".person").nth(1);
+  await expect(card.locator("strong")).toHaveText("عمر");
+  await expect(card.getByLabel("الاسم")).toHaveCount(0);
+  await card.getByLabel("كلمة تبدأ بحرف «ج» أو «ي»").fill("يمامة");
+  // Tapping again takes him out; once more puts him back.
+  await omar.click();
+  await expect(page.locator(".person")).toHaveCount(1);
+  await omar.click();
+  await page.getByRole("button", { name: "تأكيد الرد (٢)" }).click();
+  await expect(page.locator("#confirmation")).toBeVisible();
+
+  let tabs = await sheet(request);
+  let [header, ...rows] = tabs.Guests as string[][];
+  const row = (name: string) => rows.find((r) => r[header.indexOf("Name")] === name)!;
+  expect(row("سارة")[header.indexOf("Who's coming")]).toBe("سارة, عمر");
+  expect(row("عمر")[header.indexOf("Status")]).toBe("With سارة");
+  expect(tabs.Attending).toContainEqual(expect.arrayContaining([row("عمر")[header.indexOf("Guest ID")], "عمر", "سارة", "No"]));
+
+  // His own link says Sara included him, and Sara has replied herself.
+  // A fresh load, as from the link itself (an open page keeps its own code after the #).
+  const reopen = async (token: string) => {
+    await page.goto("about:blank");
+    await openInvite(page, token);
+  };
+  await reopen(GUESTS.omar);
+  await page.locator("#rsvp").scrollIntoViewIfNeeded();
+  await expect(page.locator("#includedNote")).toContainText("سارة");
+  await page.getByRole("radio", { name: "يسعدنا الحضور" }).check();
+  const sara = page.locator("#householdMembers").getByRole("button", { name: /سارة/ });
+  await expect(sara).toBeDisabled();
+  await expect(sara).toContainText("تم الرد");
+  await page.getByRole("radio", { name: "لن نتمكن من الحضور" }).check();
+  await page.getByRole("button", { name: "تأكيد الرد" }).click();
+  await expect(page.locator("#confirmation")).toBeVisible();
+
+  tabs = await sheet(request);
+  [header, ...rows] = tabs.Guests as string[][];
+  expect(row("عمر")[header.indexOf("Status")]).toBe("Declined");
+  expect(row("سارة")[header.indexOf("Who's coming")]).toBe("سارة");
+
+  // Sara's page now shows him as having replied, and can't add him back.
+  await reopen(GUESTS.sara);
+  await page.locator("#edit").click();
+  await expect(page.locator("#householdMembers").getByRole("button", { name: /عمر/ })).toBeDisabled();
+  await expect(page.locator(".person")).toHaveCount(1);
+
+  await resetReply(request, "sara");
+  await resetReply(request, "omar");
+});
