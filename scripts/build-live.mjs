@@ -23,7 +23,7 @@ execFileSync("npx", ["vite", "build"], { stdio: "inherit", env: { ...process.env
 
 // Link previews (WhatsApp etc.) need absolute URLs. They show the generic invitation, never a name.
 const html = readFileSync(`${BUILD}/invite.html`, "utf8")
-  .replace(/(property="og:image" content=")[^"]*"/, `$1${SITE_URL}og.jpg"`)
+  .replace(/(property="og:image" content=")\.?\/?([^"]*)"/, `$1${SITE_URL}$2"`)
   .replace(/(property="og:url" content=")[^"]*"/, `$1${SITE_URL}"`);
 rmSync(`${BUILD}/invite.html`);
 writeFileSync(`${BUILD}/index.html`, html);

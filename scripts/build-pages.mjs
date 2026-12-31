@@ -16,7 +16,7 @@ execFileSync("npx", ["vite", "build", "--mode", "pages"], { stdio: "inherit", en
 
 renameSync(`${OUT}/invite.html`, `${OUT}/index.html`);
 const html = readFileSync(`${OUT}/index.html`, "utf8")
-  .replace(/(property="og:image" content=")[^"]*"/, `$1${PAGES_URL}og.jpg"`)
+  .replace(/(property="og:image" content=")\.?\/?([^"]*)"/, `$1${PAGES_URL}$2"`)
   .replace(/(property="og:url" content=")[^"]*"/, `$1${PAGES_URL}"`);
 writeFileSync(`${OUT}/index.html`, html);
 if (OUT === "docs/demo" && existsSync("docs/preview")) {
