@@ -307,6 +307,7 @@ describe("the Send page", () => {
     expect(page.meta.viewport).toContain("width=device-width");
     for (const name of ["نور", "Alex", "سارة", "عمر"]) expect(html).toContain(name);
     expect(html).toContain("https://wa.me/201012345678?text=");
+    for (const view of ["unsent", "all", "waiting", "replied"]) expect(html).toContain(`data-show="${view}"`);
     for (const wrong of [{}, { send: "x" }, { send: "A".repeat(22) }, { send: keyOf(sendUrl()).slice(1) + "A" }]) {
       const text = gs.get(wrong).getContent() as string;
       expect(text).toBe("This address answers the invitation pages.");

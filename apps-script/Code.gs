@@ -1053,6 +1053,7 @@ var JY = (function(exports) {
     <button type="button" data-show="unsent" aria-pressed="true">Not sent</button>
     <button type="button" data-show="all" aria-pressed="false">All</button>
     <button type="button" data-show="waiting" aria-pressed="false">No reply yet</button>
+    <button type="button" data-show="replied" aria-pressed="false">Replied</button>
   </div>
   <div class="filters" role="group" aria-label="Side" style="margin-top:6px">
     <button type="button" data-side="" aria-pressed="true">Everyone</button>
@@ -1084,15 +1085,30 @@ function now() {
   var d = new Date();
   return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
 }
+var LABELS = { unsent: "Not sent", all: "All", waiting: "No reply yet", replied: "Replied" };
+function count(view) {
+  var saved = show;
+  show = view;
+  var n = ROWS.filter(function (r) { return matches(r, true); }).length;
+  show = saved;
+  return n;
+}
 function progress() {
   var sent = ROWS.filter(function (r) { return r.sent; }).length;
-  document.getElementById("progress").textContent = sent + " of " + ROWS.length + " sent";
+  var replied = count("replied");
+  document.getElementById("progress").textContent = sent + " of " + ROWS.length + " sent · " + replied + " replied";
+  // Each view's button shows how many it holds, for the side chosen (not the search).
+  document.querySelectorAll("[data-show]").forEach(function (b) {
+    var view = b.getAttribute("data-show");
+    b.textContent = LABELS[view] + " " + count(view);
+  });
 }
-function matches(r) {
+function matches(r, ignoreSearch) {
   if (show === "unsent" && r.sent) return false;
   if (show === "waiting" && r.status !== "waiting") return false;
+  if (show === "replied" && r.status !== "attending" && r.status !== "declined") return false;
   if (side && r.side !== side) return false;
-  if (query && (r.name + " " + r.household).toLowerCase().indexOf(query) < 0) return false;
+  if (!ignoreSearch && query && (r.name + " " + r.household).toLowerCase().indexOf(query) < 0) return false;
   return true;
 }
 function mark(r, sent) {
