@@ -44,7 +44,9 @@ one tap away.
   the message ready, and marks the guest as sent. The **Sent** column fills in with the time, and
   the Summary counts **Invitations sent**. **Undo** clears the mark.
 - **Not sent** (the first view) shows who's left. **All** shows everyone, **No reply yet** shows
-  who hasn't answered, and **Jihad / Yasser / Both** and the search box narrow the list.
+  who hasn't answered, and **Replied** shows who has answered from their own link, attending or
+  declined. Each button shows how many it holds. **Jihad / Yasser / Both** and the search box
+  narrow the list.
 - Pull down to reload it and see the latest replies.
 - The first time, your iPhone may ask whether to open WhatsApp.
 
