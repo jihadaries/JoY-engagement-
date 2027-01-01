@@ -17,6 +17,7 @@ import {
   findByToken,
   findColumns,
   includedBy,
+  inclusions,
   inviteResponse,
   isWellFormedToken,
   logRow,
@@ -35,6 +36,10 @@ import {
   type Guest,
   type Settings,
 } from "./core";
+import { SEND_PAGE_LABEL, sameKey, sendKeyFrom, sendPageHtml, sendPageUrl, sendRows } from "./send-page";
+
+/** The web app's address (live.config.json), for the Send page's link in the Settings tab. */
+declare const __SHEET_API__: string;
 
 type Sheet = GoogleAppsScript.Spreadsheet.Sheet;
 
@@ -99,6 +104,10 @@ function refresh(table: Table, settings: Settings) {
   }
   writeList(TAB.attending, ATTENDING_HEADERS, attendingRows(guests, cairo));
   writeList(TAB.words, WORDS_HEADERS, wordRows(guests, cairo));
+  writeSummary(guests);
+}
+
+function writeSummary(guests: Guest[]) {
   const summary = summaryRows(guests, cairo(new Date().toISOString()));
   tab(TAB.summary).getRange(1, 1, summary.length, 2).setValues(summary);
 }
@@ -142,8 +151,88 @@ function json(r: ApiResponse) {
   return ContentService.createTextOutput(JSON.stringify(r)).setMimeType(ContentService.MimeType.JSON);
 }
 
-export function doGet() {
+/** The web app's own page: the Send page at its secret address, and nothing for anyone else. */
+export function doGet(e: GoogleAppsScript.Events.DoGet) {
+  const key = e?.parameter?.send;
+  if (typeof key === "string" && key) {
+    try {
+      const stored = readSendKey();
+      if (stored && sameKey(key, stored)) return sendPage(stored);
+    } catch (err) {
+      console.error(err instanceof SetupProblem ? err.message : `Send page failed: ${(err as Error)?.name ?? "error"}`);
+    }
+  }
   return ContentService.createTextOutput("This address answers the invitation pages.");
+}
+
+// ---- The Send page (for the couple only) ----
+
+/** The Send page's secret code, from the "Send page" row of the Settings tab. */
+function readSendKey(): string | null {
+  const sheet = book().getSheetByName(TAB.settings);
+  if (!sheet || sheet.getLastRow() < 1) return null;
+  const row = (sheet.getRange(1, 1, sheet.getLastRow(), 2).getValues() as Cell[][]).find((r) => String(r[0] ?? "").trim().toLowerCase() === SEND_PAGE_LABEL.toLowerCase());
+  return row ? sendKeyFrom(row[1]) : null;
+}
+
+/**
+ * Make sure the Settings tab has the Send page's address. An empty or broken cell gets a new
+ * secret code, so clearing the cell replaces the address (the old one stops working).
+ */
+function ensureSendPage() {
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(__SHEET_API__)) return;
+  const sheet = tab(TAB.settings);
+  const last = sheet.getLastRow();
+  const rows = last ? (sheet.getRange(1, 1, last, 2).getValues() as Cell[][]) : [];
+  const at = rows.findIndex((r) => String(r[0] ?? "").trim().toLowerCase() === SEND_PAGE_LABEL.toLowerCase());
+  const key = at >= 0 ? sendKeyFrom(rows[at][1]) : null;
+  const url = sendPageUrl(__SHEET_API__, key ?? newToken(new Set()));
+  if (at >= 0 && rows[at][1] === url) return;
+  const row = at >= 0 ? at + 1 : last + 1;
+  if (at < 0) sheet.getRange(row, 1).setValue(SEND_PAGE_LABEL).setFontWeight("bold");
+  sheet.getRange(row, 2).setValue(url);
+}
+
+/** Add the Sent column at the end of the Guests tab, if it isn't there yet. */
+function ensureSentColumn(table: Table) {
+  if (table.columns.sent >= 0) return;
+  const col = table.sheet.getLastColumn() + 1;
+  table.sheet.getRange(1, col).setValue(GUEST_COLUMNS.sent.header).setFontWeight("bold").setNote(GUEST_COLUMNS.sent.note).setBackground(FILL_COLOR);
+  table.columns.sent = col - 1;
+}
+
+function sendPage(key: string) {
+  const table = guestTable();
+  const settings = readSettings();
+  const included = new Set(inclusions(table.guests).keys());
+  const html = sendPageHtml(sendRows(table.guests, settings.address, included), key, table.columns.sent >= 0);
+  return HtmlService.createHtmlOutput(html).setTitle("Send invitations").addMetaTag("viewport", "width=device-width, initial-scale=1");
+}
+
+/** Called by the Send page: mark a guest as sent (with the Cairo time), or not sent. */
+export function markSent(req: { key?: unknown; id?: unknown; sent?: unknown }) {
+  try {
+    if (!req || !sameKey(req.key, readSendKey())) return { ok: false, error: "This Send page address has been replaced. Open the new one from the Settings tab." };
+    const lock = LockService.getScriptLock();
+    if (!lock.tryLock(15000)) return { ok: false, error: "The sheet is busy. Please try again in a moment." };
+    try {
+      const table = guestTable();
+      if (table.columns.sent < 0) return { ok: false, error: 'There is no "Sent" column yet: edit any cell in the Guests tab, and it appears.' };
+      const guest = table.guests.find((g) => g.id === req.id && g.token);
+      if (!guest) return { ok: false, error: "That guest is no longer in the sheet. Pull down to reload the page." };
+      const when = req.sent === true ? cairo(new Date().toISOString()) : "";
+      // The apostrophe keeps it as text, as the page wrote it, rather than a date Sheets reformats.
+      table.sheet.getRange(guest.row, table.columns.sent + 1).setValue(when ? `'${when}` : "");
+      guest.sent = when || null;
+      writeSummary(table.guests);
+      return { ok: true, sent: guest.sent };
+    } finally {
+      lock.releaseLock();
+    }
+  } catch (err) {
+    console.error(err instanceof SetupProblem ? err.message : `Sent mark failed: ${(err as Error)?.name ?? "error"}`);
+    return { ok: false, error: "Couldn't save the Sent mark. Please try again." };
+  }
 }
 
 export function doPost(e: GoogleAppsScript.Events.DoPost) {
@@ -322,6 +411,9 @@ export function onEdit(e: GoogleAppsScript.Events.SheetsOnEdit) {
   if (!lock.tryLock(10000)) return;
   try {
     const table = guestTable();
+    // Added here as well as by "Set up the sheet", which only runs on a computer.
+    ensureSentColumn(table);
+    ensureSendPage();
     if (tabName === TAB.guests && table.columns.newLink >= 0) {
       const col = table.columns.newLink + 1;
       const first = edited.getRow();
@@ -366,6 +458,7 @@ export function setUpSheet() {
     }
     setUpGuests(guests);
     setUpSettings(tab(TAB.settings));
+    ensureSendPage();
     for (const [name, headers] of [
       [TAB.attending, ATTENDING_HEADERS],
       [TAB.words, WORDS_HEADERS],

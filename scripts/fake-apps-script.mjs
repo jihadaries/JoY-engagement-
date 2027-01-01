@@ -199,6 +199,12 @@ export function createFakeAppsScript() {
         return out;
       },
     },
+    HtmlService: {
+      createHtmlOutput(content) {
+        const out = { title: "", meta: {}, getContent: () => content, setTitle: (t) => ((out.title = t), out), addMetaTag: (n, v) => ((out.meta[n] = v), out) };
+        return out;
+      },
+    },
     LockService: { getScriptLock: () => ({ tryLock: () => true, waitLock() {}, releaseLock() {} }) },
     CacheService: {
       getScriptCache: () => ({ get: (k) => cache.get(k) ?? null, put: (k, v) => cache.set(k, v) }),
@@ -230,7 +236,7 @@ export function loadSheetScript(fake, path = new URL("../apps-script/Code.gs", i
   const code = readFileSync(path, "utf8");
   const context = vm.createContext({ ...fake.globals });
   vm.runInContext(code, context, { filename: "Code.gs" });
-  const names = ["doGet", "doPost", "onOpen", "onEdit", "createLinks", "newLinkForSelection", "refreshLists", "setUpSheet"];
+  const names = ["doGet", "doPost", "onOpen", "onEdit", "createLinks", "newLinkForSelection", "refreshLists", "setUpSheet", "markSent"];
   const fns = Object.fromEntries(names.map((n) => [n, context[n]]));
   /** Call the web app as the guest page does, and get the parsed JSON back. */
   /** A person's edit, as the Sheets app reports it: write the values, then call onEdit with the range. */
@@ -240,6 +246,8 @@ export function loadSheetScript(fake, path = new URL("../apps-script/Code.gs", i
     range.setValues(rows);
     context.onEdit({ range, value: rows.length === 1 && rows[0].length === 1 ? rows[0][0] : undefined, source: fake.book });
   };
+  /** Open the web app's own address with these query parameters. */
+  fns.get = (parameter = {}) => context.doGet({ parameter });
   fns.post = (body) => JSON.parse(context.doPost({ postData: { contents: typeof body === "string" ? body : JSON.stringify(body), type: "text/plain" } }).getContent());
   return fns;
 }

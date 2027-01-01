@@ -346,6 +346,12 @@ var JY = (function(exports) {
 			optional: true,
 			note: "Tick to replace this guest's link: the old one stops working at once, the reply is kept."
 		},
+		sent: {
+			header: "Sent",
+			fill: true,
+			optional: true,
+			note: "When you sent this guest their invitation from the Send page (Settings tab). Clear it to mark them not sent."
+		},
 		id: {
 			header: "Guest ID",
 			fill: false,
@@ -474,12 +480,20 @@ var JY = (function(exports) {
 				side: parseSide(r[cols.side]),
 				household: text(r[cols.household]) || null,
 				token: isWellFormedToken(token) ? token : null,
-				reply: parseReply(r[cols.reply])
+				reply: parseReply(r[cols.reply]),
+				sent: cols.sent >= 0 ? sentText(r[cols.sent]) : null
 			});
 		});
 		return out;
 	}
 	var GUEST_ID = /^G\d{3,}$/;
+	/** The Sent cell: the time the Send page wrote, or whatever the organizer typed (a date, "yes"…). */
+	function sentText(v) {
+		if (v instanceof Date) return "yes";
+		if (v === true) return "yes";
+		const t = text(v);
+		return t && t.toLowerCase() !== "false" ? t : null;
+	}
 	/** The next unused guest IDs, after the highest one in the sheet: G001, G002… */
 	function nextGuestIds(guests, count) {
 		const top = Math.max(0, ...guests.map((g) => g.id ? Number(g.id.slice(1)) : 0));
@@ -936,6 +950,7 @@ var JY = (function(exports) {
 		const waiting = linked.filter((g) => !g.reply && !(g.id && included.has(g.id))).length;
 		return [
 			["Guests with a link", linked.length],
+			["Invitations sent", linked.filter((g) => g.sent).length],
 			["Replied", yes.length + no.length],
 			["Attending (replies)", yes.length],
 			["People coming", yes.reduce((n, g) => n + headcount(g.reply), 0)],
@@ -953,6 +968,212 @@ var JY = (function(exports) {
 			firstReply ? "Replied" : "Changed reply",
 			what
 		];
+	}
+	// src/sheet/send-page.ts
+	var SEND_PAGE_LABEL = "Send page";
+	/** The secret code in the Send page's address, if the cell holds a well-formed one. */
+	function sendKeyFrom(value) {
+		const m = typeof value === "string" ? value.match(/[?&]send=([A-Za-z0-9_-]{22})(?:$|&)/) : null;
+		return m ? m[1] : null;
+	}
+	var sendPageUrl = (webApp, key) => `${webApp}?send=${key}`;
+	/** Same-length comparison that doesn't stop at the first different character. */
+	function sameKey(a, b) {
+		if (typeof a !== "string" || !b || a.length !== b.length) return false;
+		let diff = 0;
+		for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+		return diff === 0;
+	}
+	/** Every guest with a link and an ID, in the sheet's order. */
+	function sendRows(guests, address, includedIds) {
+		return guests.filter((g) => g.token && g.id).map((g) => {
+			var _g$household;
+			return {
+				id: g.id,
+				name: g.name,
+				household: (_g$household = g.household) !== null && _g$household !== void 0 ? _g$household : "",
+				side: g.side,
+				phone: g.phone,
+				status: g.reply ? g.reply.attendance === "yes" ? "attending" : "declined" : includedIds.has(g.id) ? "with" : "waiting",
+				sent: g.sent,
+				whatsapp: whatsappUrl({
+					displayName: g.name,
+					language: g.language,
+					link: linkFor(address, g.token),
+					phone: g.phone
+				})
+			};
+		});
+	}
+	/** JSON that is safe inside a <script> element. */
+	var scriptJson = (v) => JSON.stringify(v).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
+	/**
+	* The page itself. Everything a guest typed or the sheet holds is put in with textContent from
+	* JSON, never as HTML. `canMark` is false until the Sent column exists.
+	*/
+	function sendPageHtml(rows, key, canMark) {
+		return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<base target="_top">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #faf6ed; color: #253f35; font: 17px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Arabic", sans-serif; }
+  header { position: sticky; top: 0; z-index: 1; background: #185844; color: #faf6ed; padding: 14px 16px 12px; }
+  h1 { margin: 0; font-size: 20px; font-weight: 600; }
+  #progress { margin: 2px 0 10px; font-size: 15px; opacity: .9; }
+  .filters { display: flex; flex-wrap: wrap; gap: 6px; }
+  .filters button { min-height: 36px; padding: 4px 12px; border: 1px solid #faf6ed; border-radius: 999px; background: transparent; color: #faf6ed; font: inherit; font-size: 15px; }
+  .filters button[aria-pressed="true"] { background: #faf6ed; color: #185844; }
+  #search { width: 100%; margin-top: 10px; min-height: 40px; padding: 6px 12px; border: 0; border-radius: 8px; font: inherit; }
+  main { padding: 8px 12px 40px; }
+  .guest { display: flex; align-items: center; gap: 12px; padding: 12px; margin: 8px 0; background: #fffcf7; border: 1px solid #d8d9ca; border-radius: 10px; }
+  .guest.is-sent { background: #eef0e4; }
+  .who { flex: 1; min-width: 0; }
+  .name { font-weight: 600; }
+  .meta { font-size: 14px; color: #5b6b5f; }
+  .status { display: inline-block; margin-top: 2px; padding: 0 8px; border-radius: 999px; font-size: 13px; background: #ececec; }
+  .status.attending { background: #d7eadb; color: #185844; }
+  .status.declined { background: #f1e3d8; color: #7a4a2a; }
+  .sent { font-size: 14px; color: #185844; margin-top: 2px; }
+  .sent button { border: 0; background: none; color: #5b6b5f; text-decoration: underline; font: inherit; padding: 4px 6px; }
+  .send { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 84px; min-height: 48px; padding: 0 16px; border-radius: 10px; background: #1fa855; color: #fff; font-weight: 600; text-decoration: none; }
+  .is-sent .send { background: transparent; color: #185844; border: 1px solid #78947f; }
+  .empty, .note { text-align: center; color: #5b6b5f; padding: 24px 8px; }
+  .note { padding: 8px; font-size: 14px; }
+  .error { color: #9b2c2c; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Send invitations</h1>
+  <p id="progress"></p>
+  <div class="filters" role="group" aria-label="Show">
+    <button type="button" data-show="unsent" aria-pressed="true">Not sent</button>
+    <button type="button" data-show="all" aria-pressed="false">All</button>
+    <button type="button" data-show="waiting" aria-pressed="false">No reply yet</button>
+  </div>
+  <div class="filters" role="group" aria-label="Side" style="margin-top:6px">
+    <button type="button" data-side="" aria-pressed="true">Everyone</button>
+    <button type="button" data-side="jihad" aria-pressed="false">Jihad</button>
+    <button type="button" data-side="yasser" aria-pressed="false">Yasser</button>
+    <button type="button" data-side="both" aria-pressed="false">Both</button>
+  </div>
+  <input id="search" type="search" placeholder="Search names or households" autocomplete="off" aria-label="Search">
+</header>
+<main>
+  ${canMark ? "" : "<p class=\"note\">To keep track of who you sent to, add a \"Sent\" column: edit any cell in the Guests tab, and it appears.</p>"}
+  <div id="list"></div>
+</main>
+<script>
+var KEY = ${scriptJson(key)};
+var CAN_MARK = ${canMark ? "true" : "false"};
+var ROWS = ${scriptJson(rows)};
+var STATUS = { waiting: "No reply yet", attending: "Attending", declined: "Declined", "with": "With a relative" };
+var show = "unsent", side = "", query = "";
+var visible = null;
+
+function el(tag, cls, text) {
+  var n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+function now() {
+  var d = new Date();
+  return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
+}
+function progress() {
+  var sent = ROWS.filter(function (r) { return r.sent; }).length;
+  document.getElementById("progress").textContent = sent + " of " + ROWS.length + " sent";
+}
+function matches(r) {
+  if (show === "unsent" && r.sent) return false;
+  if (show === "waiting" && r.status !== "waiting") return false;
+  if (side && r.side !== side) return false;
+  if (query && (r.name + " " + r.household).toLowerCase().indexOf(query) < 0) return false;
+  return true;
+}
+function mark(r, sent) {
+  var before = r.sent;
+  r.sent = sent ? "today " + now() : null;
+  draw();
+  if (!CAN_MARK) return;
+  google.script.run
+    .withSuccessHandler(function (res) {
+      if (!res || !res.ok) { r.sent = before; draw(res && res.error); return; }
+      r.sent = res.sent;
+      draw();
+    })
+    .withFailureHandler(function () { r.sent = before; draw("Couldn't save the Sent mark. Check your connection and try again."); })
+    .markSent({ key: KEY, id: r.id, sent: sent });
+}
+function card(r) {
+  var row = el("div", "guest" + (r.sent ? " is-sent" : ""));
+  // Each card reads in its guest's direction: an Arabic name puts the card right to left.
+  var who = el("div", "who");
+  who.dir = "auto";
+  who.appendChild(el("div", "name", r.name));
+  var m = el("div", "meta");
+  if (r.household) {
+    var hh = el("bdi", "", r.household);
+    m.appendChild(hh);
+    m.appendChild(document.createTextNode(" · "));
+  }
+  var phone = el("bdi", "", r.phone ? "+" + r.phone : "No phone: you choose the chat");
+  phone.dir = "ltr";
+  m.appendChild(phone);
+  who.appendChild(m);
+  who.appendChild(el("span", "status " + r.status, STATUS[r.status]));
+  if (r.sent) {
+    var s = el("div", "sent", "Sent " + r.sent + " ");
+    var undo = el("button", "", "Undo");
+    undo.type = "button";
+    undo.addEventListener("click", function () { mark(r, false); });
+    s.appendChild(undo);
+    who.appendChild(s);
+  }
+  var send = el("a", "send", r.sent ? "Again" : "Send");
+  send.href = r.whatsapp;
+  send.target = "_blank";
+  send.rel = "noopener";
+  send.setAttribute("aria-label", (r.sent ? "Send again to " : "Send to ") + r.name);
+  send.addEventListener("click", function () { if (!r.sent) mark(r, true); });
+  row.appendChild(who);
+  row.appendChild(send);
+  return row;
+}
+// The list only changes when a filter does: a guest just sent to stays in view, marked.
+function draw(error) {
+  progress();
+  var list = document.getElementById("list");
+  list.textContent = "";
+  if (error) list.appendChild(el("p", "note error", error));
+  if (!visible) visible = ROWS.filter(matches);
+  if (!visible.length) list.appendChild(el("p", "empty", ROWS.length ? "Nobody here." : "No guests with a link yet."));
+  visible.forEach(function (r) { list.appendChild(card(r)); });
+}
+function refilter() { visible = null; draw(); }
+document.querySelectorAll("[data-show]").forEach(function (b) {
+  b.addEventListener("click", function () {
+    show = b.getAttribute("data-show");
+    document.querySelectorAll("[data-show]").forEach(function (o) { o.setAttribute("aria-pressed", String(o === b)); });
+    refilter();
+  });
+});
+document.querySelectorAll("[data-side]").forEach(function (b) {
+  b.addEventListener("click", function () {
+    side = b.getAttribute("data-side");
+    document.querySelectorAll("[data-side]").forEach(function (o) { o.setAttribute("aria-pressed", String(o === b)); });
+    refilter();
+  });
+});
+document.getElementById("search").addEventListener("input", function (e) { query = e.target.value.trim().toLowerCase(); refilter(); });
+draw();
+<\/script>
+</body>
+</html>`;
 	}
 	// src/sheet/main.ts
 	var TZ = "Africa/Cairo";
@@ -1017,6 +1238,9 @@ var JY = (function(exports) {
 		}
 		writeList(TAB.attending, ATTENDING_HEADERS, attendingRows(guests, cairo));
 		writeList(TAB.words, WORDS_HEADERS, wordRows(guests, cairo));
+		writeSummary(guests);
+	}
+	function writeSummary(guests) {
 		const summary = summaryRows(guests, cairo((/* @__PURE__ */ new Date()).toISOString()));
 		tab(TAB.summary).getRange(1, 1, summary.length, 2).setValues(summary);
 	}
@@ -1050,8 +1274,105 @@ var JY = (function(exports) {
 	function json(r) {
 		return ContentService.createTextOutput(JSON.stringify(r)).setMimeType(ContentService.MimeType.JSON);
 	}
-	function doGet() {
+	/** The web app's own page: the Send page at its secret address, and nothing for anyone else. */
+	function doGet(e) {
+		var _e$parameter;
+		const key = e === null || e === void 0 || (_e$parameter = e.parameter) === null || _e$parameter === void 0 ? void 0 : _e$parameter.send;
+		if (typeof key === "string" && key) try {
+			const stored = readSendKey();
+			if (stored && sameKey(key, stored)) return sendPage(stored);
+		} catch (err) {
+			var _err$name;
+			console.error(err instanceof SetupProblem ? err.message : `Send page failed: ${(_err$name = err === null || err === void 0 ? void 0 : err.name) !== null && _err$name !== void 0 ? _err$name : "error"}`);
+		}
 		return ContentService.createTextOutput("This address answers the invitation pages.");
+	}
+	/** The Send page's secret code, from the "Send page" row of the Settings tab. */
+	function readSendKey() {
+		const sheet = book().getSheetByName(TAB.settings);
+		if (!sheet || sheet.getLastRow() < 1) return null;
+		const row = sheet.getRange(1, 1, sheet.getLastRow(), 2).getValues().find((r) => {
+			var _r$;
+			return String((_r$ = r[0]) !== null && _r$ !== void 0 ? _r$ : "").trim().toLowerCase() === SEND_PAGE_LABEL.toLowerCase();
+		});
+		return row ? sendKeyFrom(row[1]) : null;
+	}
+	/**
+	* Make sure the Settings tab has the Send page's address. An empty or broken cell gets a new
+	* secret code, so clearing the cell replaces the address (the old one stops working).
+	*/
+	function ensureSendPage() {
+		if (!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test("https://script.google.com/macros/s/AKfycbzJILqdlPmJm7LisGizUkvJ9sLGRfDh9WI0ny5k0Y7oXRGwsaoaCHkWiLj_5k9Nfq6A/exec")) return;
+		const sheet = tab(TAB.settings);
+		const last = sheet.getLastRow();
+		const rows = last ? sheet.getRange(1, 1, last, 2).getValues() : [];
+		const at = rows.findIndex((r) => {
+			var _r$2;
+			return String((_r$2 = r[0]) !== null && _r$2 !== void 0 ? _r$2 : "").trim().toLowerCase() === SEND_PAGE_LABEL.toLowerCase();
+		});
+		const key = at >= 0 ? sendKeyFrom(rows[at][1]) : null;
+		const url = sendPageUrl("https://script.google.com/macros/s/AKfycbzJILqdlPmJm7LisGizUkvJ9sLGRfDh9WI0ny5k0Y7oXRGwsaoaCHkWiLj_5k9Nfq6A/exec", key !== null && key !== void 0 ? key : newToken(/* @__PURE__ */ new Set()));
+		if (at >= 0 && rows[at][1] === url) return;
+		const row = at >= 0 ? at + 1 : last + 1;
+		if (at < 0) sheet.getRange(row, 1).setValue(SEND_PAGE_LABEL).setFontWeight("bold");
+		sheet.getRange(row, 2).setValue(url);
+	}
+	/** Add the Sent column at the end of the Guests tab, if it isn't there yet. */
+	function ensureSentColumn(table) {
+		if (table.columns.sent >= 0) return;
+		const col = table.sheet.getLastColumn() + 1;
+		table.sheet.getRange(1, col).setValue(GUEST_COLUMNS.sent.header).setFontWeight("bold").setNote(GUEST_COLUMNS.sent.note).setBackground(FILL_COLOR);
+		table.columns.sent = col - 1;
+	}
+	function sendPage(key) {
+		const table = guestTable();
+		const settings = readSettings();
+		const included = new Set(inclusions(table.guests).keys());
+		const html = sendPageHtml(sendRows(table.guests, settings.address, included), key, table.columns.sent >= 0);
+		return HtmlService.createHtmlOutput(html).setTitle("Send invitations").addMetaTag("viewport", "width=device-width, initial-scale=1");
+	}
+	/** Called by the Send page: mark a guest as sent (with the Cairo time), or not sent. */
+	function markSent(req) {
+		try {
+			if (!req || !sameKey(req.key, readSendKey())) return {
+				ok: false,
+				error: "This Send page address has been replaced. Open the new one from the Settings tab."
+			};
+			const lock = LockService.getScriptLock();
+			if (!lock.tryLock(15e3)) return {
+				ok: false,
+				error: "The sheet is busy. Please try again in a moment."
+			};
+			try {
+				const table = guestTable();
+				if (table.columns.sent < 0) return {
+					ok: false,
+					error: "There is no \"Sent\" column yet: edit any cell in the Guests tab, and it appears."
+				};
+				const guest = table.guests.find((g) => g.id === req.id && g.token);
+				if (!guest) return {
+					ok: false,
+					error: "That guest is no longer in the sheet. Pull down to reload the page."
+				};
+				const when = req.sent === true ? cairo((/* @__PURE__ */ new Date()).toISOString()) : "";
+				table.sheet.getRange(guest.row, table.columns.sent + 1).setValue(when ? `'${when}` : "");
+				guest.sent = when || null;
+				writeSummary(table.guests);
+				return {
+					ok: true,
+					sent: guest.sent
+				};
+			} finally {
+				lock.releaseLock();
+			}
+		} catch (err) {
+			var _err$name2;
+			console.error(err instanceof SetupProblem ? err.message : `Sent mark failed: ${(_err$name2 = err === null || err === void 0 ? void 0 : err.name) !== null && _err$name2 !== void 0 ? _err$name2 : "error"}`);
+			return {
+				ok: false,
+				error: "Couldn't save the Sent mark. Please try again."
+			};
+		}
 	}
 	function doPost(e) {
 		try {
@@ -1081,8 +1402,8 @@ var JY = (function(exports) {
 				error: "invalid"
 			});
 		} catch (err) {
-			var _err$name;
-			console.error(err instanceof SetupProblem ? err.message : `Request failed: ${(_err$name = err === null || err === void 0 ? void 0 : err.name) !== null && _err$name !== void 0 ? _err$name : "error"}`);
+			var _err$name3;
+			console.error(err instanceof SetupProblem ? err.message : `Request failed: ${(_err$name3 = err === null || err === void 0 ? void 0 : err.name) !== null && _err$name3 !== void 0 ? _err$name3 : "error"}`);
 			return json({
 				ok: false,
 				error: "server"
@@ -1246,6 +1567,8 @@ var JY = (function(exports) {
 		if (!lock.tryLock(1e4)) return;
 		try {
 			const table = guestTable();
+			ensureSentColumn(table);
+			ensureSendPage();
 			if (tabName === TAB.guests && table.columns.newLink >= 0) {
 				const col = table.columns.newLink + 1;
 				const first = edited.getRow();
@@ -1263,8 +1586,8 @@ var JY = (function(exports) {
 			addMissingLinks(table);
 			refresh(table, readSettings());
 		} catch (err) {
-			var _err$name2;
-			console.warn(err instanceof SetupProblem ? err.message : `Edit not processed: ${(_err$name2 = err === null || err === void 0 ? void 0 : err.name) !== null && _err$name2 !== void 0 ? _err$name2 : "error"}`);
+			var _err$name4;
+			console.warn(err instanceof SetupProblem ? err.message : `Edit not processed: ${(_err$name4 = err === null || err === void 0 ? void 0 : err.name) !== null && _err$name4 !== void 0 ? _err$name4 : "error"}`);
 		} finally {
 			lock.releaseLock();
 		}
@@ -1288,6 +1611,7 @@ var JY = (function(exports) {
 			}
 			setUpGuests(guests);
 			setUpSettings(tab(TAB.settings));
+			ensureSendPage();
 			for (const [name, headers] of [[TAB.attending, ATTENDING_HEADERS], [TAB.words, WORDS_HEADERS]]) {
 				const list = tab(name);
 				list.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight("bold");
@@ -1338,8 +1662,8 @@ var JY = (function(exports) {
 	}
 	function setUpSettings(sheet) {
 		const existing = sheet.getLastRow() ? sheet.getRange(1, 1, sheet.getLastRow(), 1).getValues().map((r) => {
-			var _r$;
-			return String((_r$ = r[0]) !== null && _r$ !== void 0 ? _r$ : "").trim().toLowerCase();
+			var _r$3;
+			return String((_r$3 = r[0]) !== null && _r$3 !== void 0 ? _r$3 : "").trim().toLowerCase();
 		}) : [];
 		for (const s of Object.values(SETTINGS)) {
 			if (existing.includes(s.label.toLowerCase())) continue;
@@ -1355,6 +1679,7 @@ var JY = (function(exports) {
 	exports.createLinks = createLinks;
 	exports.doGet = doGet;
 	exports.doPost = doPost;
+	exports.markSent = markSent;
 	exports.newLinkForSelection = newLinkForSelection;
 	exports.onEdit = onEdit;
 	exports.onOpen = onOpen;
@@ -1386,4 +1711,7 @@ function refreshLists(e) {
 }
 function setUpSheet(e) {
   return JY.setUpSheet(e);
+}
+function markSent(e) {
+  return JY.markSent(e);
 }

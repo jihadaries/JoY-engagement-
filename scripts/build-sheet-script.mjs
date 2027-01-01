@@ -8,9 +8,12 @@ import { build } from "vite";
 const OUT = `.sheet-build-${process.pid}`;
 // SHEET_OUT lets the tests build a copy elsewhere and check the committed file is current.
 const TARGET = process.env.SHEET_OUT ?? "apps-script/Code.gs";
+// The web app's address, for the Send page's link in the Settings tab.
+const { sheetApi } = JSON.parse(readFileSync("live.config.json", "utf8"));
 await build({
   configFile: false,
   logLevel: "warn",
+  define: { __SHEET_API__: JSON.stringify(sheetApi ?? "") },
   build: {
     lib: { entry: "src/sheet/main.ts", formats: ["iife"], name: "JY", fileName: () => "code.js" },
     outDir: OUT,
@@ -25,7 +28,8 @@ rmSync(OUT, { recursive: true, force: true });
 if (!/^var JY\s*=/m.test(bundle)) throw new Error("unexpected bundle shape");
 
 // Apps Script only sees top-level functions: menus, triggers and the web app call these.
-const entry = ["doGet", "doPost", "onOpen", "onEdit", "createLinks", "newLinkForSelection", "refreshLists", "setUpSheet"];
+// markSent is called by the Send page (google.script.run) and checks the page's secret code itself.
+const entry = ["doGet", "doPost", "onOpen", "onEdit", "createLinks", "newLinkForSelection", "refreshLists", "setUpSheet", "markSent"];
 const stubs = entry.map((f) => `function ${f}(e) {\n  return JY.${f}(e);\n}`).join("\n");
 
 const header = `// Jihad & Yasser's engagement invitation: the Google Sheet's script.
