@@ -25,6 +25,7 @@ own invitation, and one person can also reply for others in their household (see
 | **Household** | Optional. Guests with exactly the same Household see each other's names when they reply (see *Households*). The label itself is never shown. |
 | **Notes** | Optional, private. Guests never see them. |
 | **New link** | A checkbox. Tick it only to replace a guest's link (see *Changing a link*). |
+| **Sent** | Filled in by the Send page when you send a guest their invitation. You can also type in it, or clear it. |
 
 You can paste many rows at once, for example from another sheet. Adding, sorting and filtering
 rows is fine. Keep each guest on a single row.
@@ -35,8 +36,27 @@ usually within a few seconds. Guests who already have a link keep it. On a compu
 
 ## Sending links
 
+**The Send page** is the easiest way on a phone. Its address is in the **Settings** tab, in the
+**Send page** row. Open it once, then in Safari choose **Share → Add to Home Screen** to keep it
+one tap away.
+
+- It lists every guest who has a link, with a green **Send** button. One tap opens WhatsApp with
+  the message ready, and marks the guest as sent. The **Sent** column fills in with the time, and
+  the Summary counts **Invitations sent**. **Undo** clears the mark.
+- **Not sent** (the first view) shows who's left. **All** shows everyone, **No reply yet** shows
+  who hasn't answered, and **Jihad / Yasser / Both** and the search box narrow the list.
+- Pull down to reload it and see the latest replies.
+- The first time, your iPhone may ask whether to open WhatsApp.
+
+Keep the Send page's address to yourselves: anyone who has it sees the guest list and can send
+the invitations. To replace it, clear the cell with the address. A new one appears within a few
+seconds and the old one stops working.
+
+In the sheet itself:
+
 - **WhatsApp → Send** opens WhatsApp with a short message and the guest's personal link.
   With a phone number it opens a chat with that person. Check the message, then send it.
+  On a phone, the Sheets app asks first (**Open link**), which is why the Send page exists.
 - **Link** is the link on its own, if you'd rather copy it into your own message.
 
 Each link is private to that guest. Anyone with the link can see that guest's invitation and change
@@ -78,6 +98,7 @@ Replies appear in the sheet within seconds.
   when it came in. To download it, open the tab and choose **File → Download → Comma-separated
   values (.csv)**.
 - The **Summary** tab has the counts. **People coming** is the number of seats to plan for.
+  **Invitations sent** counts the guests with something in the **Sent** column.
 - The **Log** tab lists when each reply came in or changed.
 
 Guests can change their reply at any time, including after 15 January. The reply-by date is a

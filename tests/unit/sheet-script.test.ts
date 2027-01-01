@@ -284,6 +284,93 @@ describe("households", () => {
   });
 });
 
+describe("the Send page", () => {
+  const settingsTab = () => fake.book.getSheetByName("Settings")!;
+  const sendUrl = () => (settingsTab().table().find((r: unknown[]) => r[0] === "Send page") ?? [])[1] as string;
+  const keyOf = (url: string) => url.match(/send=([A-Za-z0-9_-]{22})$/)![1];
+  const summary = () => fake.book.getSheetByName("Summary")!.table();
+
+  it("has a secret address in the Settings tab, and a Sent column", () => {
+    expect(sendUrl()).toMatch(/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec\?send=[A-Za-z0-9_-]{22}$/);
+    expect(header()).toContain("Sent");
+    // Setting up again keeps the same address.
+    const before = sendUrl();
+    gs.setUpSheet();
+    expect(sendUrl()).toBe(before);
+    expect(summary()).toContainEqual(["Invitations sent", 0]);
+  });
+
+  it("shows every guest with a WhatsApp button, only at its secret address", () => {
+    const page = gs.get({ send: keyOf(sendUrl()) });
+    const html = page.getContent() as string;
+    expect(page.title).toBe("Send invitations");
+    expect(page.meta.viewport).toContain("width=device-width");
+    for (const name of ["نور", "Alex", "سارة", "عمر"]) expect(html).toContain(name);
+    expect(html).toContain("https://wa.me/201012345678?text=");
+    for (const wrong of [{}, { send: "x" }, { send: "A".repeat(22) }, { send: keyOf(sendUrl()).slice(1) + "A" }]) {
+      const text = gs.get(wrong).getContent() as string;
+      expect(text).toBe("This address answers the invitation pages.");
+    }
+  });
+
+  it("keeps whatever is in the sheet from becoming part of the page's code", () => {
+    addGuest(6, "</script><img src=x onerror=alert(1)>");
+    gs.createLinks();
+    const html = gs.get({ send: keyOf(sendUrl()) }).getContent() as string;
+    expect(html).not.toContain("</script><img");
+    expect(html).toContain("\\u003c/script>\\u003cimg");
+  });
+
+  it("marks a guest as sent, with the time, and can undo it", () => {
+    const key = keyOf(sendUrl());
+    const res = gs.markSent({ key, id: "G002", sent: true });
+    expect(res.ok).toBe(true);
+    expect(res.sent).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
+    expect(cell(3, "Sent")).toBe(res.sent);
+    expect(summary()).toContainEqual(["Invitations sent", 1]);
+    expect(gs.get({ send: key }).getContent()).toContain(`"sent":"${res.sent}"`);
+    expect(gs.markSent({ key, id: "G002", sent: false })).toEqual({ ok: true, sent: null });
+    expect(cell(3, "Sent")).toBe("");
+    expect(summary()).toContainEqual(["Invitations sent", 0]);
+  });
+
+  it("refuses marks without the right code, or for an unknown guest", () => {
+    expect(gs.markSent({ key: "A".repeat(22), id: "G002", sent: true }).ok).toBe(false);
+    expect(gs.markSent({ id: "G002", sent: true }).ok).toBe(false);
+    expect(gs.markSent({ key: keyOf(sendUrl()), id: "G999", sent: true }).ok).toBe(false);
+    expect(cell(3, "Sent")).toBe("");
+  });
+
+  it("clearing its cell replaces the address, and the old one stops working", () => {
+    const old = keyOf(sendUrl());
+    const row = settingsTab().table().findIndex((r: unknown[]) => r[0] === "Send page") + 1;
+    gs.edit(settingsTab(), row, 2, "");
+    const fresh = keyOf(sendUrl());
+    expect(fresh).not.toBe(old);
+    expect(gs.get({ send: old }).getContent()).toBe("This address answers the invitation pages.");
+    expect(gs.markSent({ key: old, id: "G002", sent: true }).ok).toBe(false);
+    expect(gs.get({ send: fresh }).getContent()).toContain("Send invitations");
+  });
+
+  it("counts a Sent cell the organizer filled in by hand", () => {
+    guestsTab().getRange(2, col("Sent")).setValue(new Date());
+    guestsTab().getRange(4, col("Sent")).setValue("yes");
+    gs.refreshLists();
+    expect(summary()).toContainEqual(["Invitations sent", 2]);
+  });
+
+  it("a sheet set up before the Send page gets it, and the Sent column, on the next edit", () => {
+    guestsTab().getRange(1, col("Sent")).setValue("");
+    const row = settingsTab().table().findIndex((r: unknown[]) => r[0] === "Send page") + 1;
+    settingsTab().getRange(row, 1).setValue("");
+    settingsTab().getRange(row, 2).setValue("");
+    expect(gs.get({ send: "A".repeat(22) }).getContent()).toBe("This address answers the invitation pages.");
+    gs.edit(guestsTab(), 2, col("Notes"), "family");
+    expect(header().at(-1)).toBe("Sent");
+    expect(sendUrl()).toMatch(/\?send=[A-Za-z0-9_-]{22}$/);
+  });
+});
+
 describe("editing from a phone, without the menu", () => {
   it("typing a guest's name gives them a link, an ID and a Send button", () => {
     gs.edit(guestsTab(), 6, col("Name"), "ليلى");

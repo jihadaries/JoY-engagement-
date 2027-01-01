@@ -26,7 +26,7 @@ const cols = (() => {
   return f.columns;
 })();
 const row = (fields: Partial<Record<(typeof GUEST_KEYS)[number], unknown>>) => GUEST_KEYS.map((k) => fields[k] ?? "") as string[];
-const guest = (over: Partial<Guest> = {}): Guest => ({ row: 2, id: "G001", name: "نور", language: "ar", phone: null, side: "both", household: null, token: "A".repeat(22), reply: null, ...over });
+const guest = (over: Partial<Guest> = {}): Guest => ({ row: 2, id: "G001", name: "نور", language: "ar", phone: null, side: "both", household: null, token: "A".repeat(22), reply: null, sent: null, ...over });
 
 describe("columns", () => {
   it("are found by header, in any order and case", () => {

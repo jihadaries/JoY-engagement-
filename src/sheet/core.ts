@@ -21,6 +21,8 @@ export const GUEST_COLUMNS = {
   notes: { header: "Notes", fill: true, note: "Optional, private notes. Guests never see them." },
   // Optional, so a sheet set up before it existed keeps working until "Set up the sheet" adds it.
   newLink: { header: "New link", fill: true, optional: true, note: "Tick to replace this guest's link: the old one stops working at once, the reply is kept." },
+  // Optional too: added on the next edit, or by "Set up the sheet".
+  sent: { header: "Sent", fill: true, optional: true, note: "When you sent this guest their invitation from the Send page (Settings tab). Clear it to mark them not sent." },
   id: { header: "Guest ID", fill: false, note: "A short ID for each guest, given with their first link and never changed." },
   link: { header: "Link", fill: false, note: "The guest's personal invitation. Filled by Invitation > Create links." },
   whatsapp: { header: "WhatsApp", fill: false, note: "Opens WhatsApp with the invitation message ready to send." },
@@ -75,6 +77,8 @@ export interface Guest {
   household: string | null;
   token: string | null;
   reply: StoredReply | null;
+  /** When the invitation was sent, from the Send page (or anything typed in the Sent column). */
+  sent: string | null;
 }
 
 const text = (v: Cell): string => (v instanceof Date ? "" : cleanText(v === null || v === undefined ? "" : String(v)));
@@ -117,12 +121,21 @@ export function parseGuests(rows: Cell[][], cols: Columns, firstRow = 2): Guest[
       household: text(r[cols.household]) || null,
       token: isWellFormedToken(token) ? token : null,
       reply: parseReply(r[cols.reply]),
+      sent: cols.sent >= 0 ? sentText(r[cols.sent]) : null,
     });
   });
   return out;
 }
 
 const GUEST_ID = /^G\d{3,}$/;
+
+/** The Sent cell: the time the Send page wrote, or whatever the organizer typed (a date, "yes"…). */
+function sentText(v: Cell): string | null {
+  if (v instanceof Date) return "yes";
+  if (v === true) return "yes";
+  const t = text(v);
+  return t && t.toLowerCase() !== "false" ? t : null;
+}
 
 /** The next unused guest IDs, after the highest one in the sheet: G001, G002… */
 export function nextGuestIds(guests: Guest[], count: number): string[] {
@@ -483,6 +496,7 @@ export function summaryRows(guests: Guest[], updated: string): (string | number)
   const waiting = linked.filter((g) => !g.reply && !(g.id && included.has(g.id))).length;
   return [
     ["Guests with a link", linked.length],
+    ["Invitations sent", linked.filter((g) => g.sent).length],
     ["Replied", yes.length + no.length],
     ["Attending (replies)", yes.length],
     ["People coming", yes.reduce((n, g) => n + headcount(g.reply), 0)],
