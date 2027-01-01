@@ -70,13 +70,21 @@ class Range {
   }
 }
 // Formatting: accepted and ignored, chainable like the real API.
-for (const m of ["setFontWeight", "setNote", "setBackground", "setNumberFormat", "setDataValidation", "setWrap"]) Range.prototype[m] = function () {
+for (const m of ["setFontWeight", "setNote", "setBackground", "setDataValidation", "setWrap"]) Range.prototype[m] = function () {
   return this;
+};
+// Number formats are kept, so tests can check how a cell will display.
+Range.prototype.setNumberFormat = function (format) {
+  for (let r = 0; r < this.rows; r++) for (let c = 0; c < this.cols; c++) this.sheet.formats.set(`${this.row + r},${this.col + c}`, format);
+  return this;
+};
+Range.prototype.getNumberFormat = function () {
+  return this.sheet.formats.get(`${this.row},${this.col}`) ?? "General";
 };
 
 class Sheet {
   constructor(book, name) {
-    Object.assign(this, { book, name, grid: new Map() });
+    Object.assign(this, { book, name, grid: new Map(), formats: new Map() });
   }
   key(r, c) {
     return `${r},${c}`;

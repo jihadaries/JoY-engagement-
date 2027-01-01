@@ -147,6 +147,11 @@ describe("the guest page's requests", () => {
       ["G002-2", "Sam", "", "يمامة", "Attending"],
     ]);
     expect(fake.book.getSheetByName("Summary")!.table()).toContainEqual(["People coming", 2]);
+    // Counts show as numbers, never as dates (a cell that once held the time keeps its format).
+    const summaryTab = fake.book.getSheetByName("Summary")!;
+    const rows = summaryTab.table().length;
+    for (let r = 1; r < rows; r++) expect(summaryTab.getRange(r, 2).getNumberFormat()).toBe("0");
+    expect(summaryTab.getRange(rows, 2).getNumberFormat()).toBe("@");
     expect(fake.book.getSheetByName("Log")!.table().at(-1)!.slice(1)).toEqual(["Alex", "Replied", "Attending, 2 people"]);
     // Reopening the link shows the saved reply.
     expect(gs.post({ action: "invite", token: tokenOf(3) }).data.rsvp.attendees[1].name).toBe("Sam");

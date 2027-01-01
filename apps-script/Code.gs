@@ -1258,7 +1258,10 @@ draw();
 	}
 	function writeSummary(guests) {
 		const summary = summaryRows(guests, cairo((/* @__PURE__ */ new Date()).toISOString()));
-		tab(TAB.summary).getRange(1, 1, summary.length, 2).setValues(summary);
+		const sheet = tab(TAB.summary);
+		sheet.getRange(1, 2, summary.length - 1, 1).setNumberFormat("0");
+		sheet.getRange(summary.length, 2).setNumberFormat("@");
+		sheet.getRange(1, 1, summary.length, 2).setValues(summary);
 	}
 	/** Replace a list tab's header and rows. */
 	function writeList(name, headers, rows) {

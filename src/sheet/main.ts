@@ -109,7 +109,12 @@ function refresh(table: Table, settings: Settings) {
 
 function writeSummary(guests: Guest[]) {
   const summary = summaryRows(guests, cairo(new Date().toISOString()));
-  tab(TAB.summary).getRange(1, 1, summary.length, 2).setValues(summary);
+  const sheet = tab(TAB.summary);
+  // Formats first: a cell that once held the "Updated" time keeps a date format Sheets gave it,
+  // which shows a count as a date (67 as 1900-03-08). Counts are whole numbers; the time is text.
+  sheet.getRange(1, 2, summary.length - 1, 1).setNumberFormat("0");
+  sheet.getRange(summary.length, 2).setNumberFormat("@");
+  sheet.getRange(1, 1, summary.length, 2).setValues(summary);
 }
 
 /** Replace a list tab's header and rows. */
