@@ -87,7 +87,15 @@ function readSettings(): Settings {
   return parseSettings(rows);
 }
 
-/** Rewrite the automatic columns, the Attending and Summary tabs from the guests as they are now. */
+/**
+ * Bring the automatic columns, the Attending and Words tabs and the Summary up to date with the
+ * guests as they are now.
+ *
+ * Each trip to the sheet costs time while a guest waits on "Sending…", so the automatic columns
+ * are compared with what the sheet already shows and only the cells that differ are written
+ * (usually one guest's row), in as few ranges as possible. The WhatsApp column holds formulas,
+ * so it is compared by formula: rewriting 100+ of them on every reply was the slowest part.
+ */
 function refresh(table: Table, settings: Settings) {
   const { sheet, columns, rows, guests } = table;
   if (rows.length) {
@@ -97,9 +105,34 @@ function refresh(table: Table, settings: Settings) {
       const g = byRow.get(i + 2);
       return g ? autoValues(g, settings.address, checks, cairo, includedBy(g, guests)) : null;
     });
-    for (const key of DERIVED_KEYS) {
-      const column = values.map((v) => [v ? v[key] : ""]);
-      sheet.getRange(2, columns[key] + 1, column.length, 1).setValues(column);
+    const formulas = sheet.getRange(2, columns.whatsapp + 1, rows.length, 1).getFormulas();
+    const tz = book().getSpreadsheetTimeZone();
+    const want = (key: (typeof DERIVED_KEYS)[number], i: number) => (values[i] ? values[i]![key] : "");
+    const have = (key: (typeof DERIVED_KEYS)[number], i: number) => (key === "whatsapp" ? formulas[i][0] : rows[i][columns[key]]);
+    // For each column: the first and last row that differ.
+    const spans = DERIVED_KEYS.map((key) => {
+      let first = -1;
+      let last = -1;
+      for (let i = 0; i < rows.length; i++) {
+        if (sameCell(have(key, i), want(key, i), tz)) continue;
+        if (first < 0) first = i;
+        last = i;
+      }
+      return { key, col: columns[key], first, last };
+    })
+      .filter((s) => s.first >= 0)
+      .sort((a, b) => a.col - b.col);
+    // Columns side by side are written together, over the rows any of them needs.
+    for (let i = 0; i < spans.length; ) {
+      let j = i;
+      while (j + 1 < spans.length && spans[j + 1].col === spans[j].col + 1) j++;
+      const run = spans.slice(i, j + 1);
+      const first = Math.min(...run.map((s) => s.first));
+      const last = Math.max(...run.map((s) => s.last));
+      const block: (string | number)[][] = [];
+      for (let r = first; r <= last; r++) block.push(run.map((s) => want(s.key, r)));
+      sheet.getRange(first + 2, run[0].col + 1, block.length, run.length).setValues(block);
+      i = j + 1;
     }
   }
   writeList(TAB.attending, ATTENDING_HEADERS, attendingRows(guests, cairo));
@@ -107,24 +140,30 @@ function refresh(table: Table, settings: Settings) {
   writeSummary(guests);
 }
 
+/** Whether a cell already shows a value. A time Sheets turned into a date is compared as the text it was written as. */
+function sameCell(current: Cell, value: string | number, tz: string): boolean {
+  if (current instanceof Date) return typeof value === "string" && Utilities.formatDate(current, tz, "yyyy-MM-dd HH:mm") === value;
+  return String(current ?? "") === String(value);
+}
+
 function writeSummary(guests: Guest[]) {
   const summary = summaryRows(guests, cairo(new Date().toISOString()));
   const sheet = tab(TAB.summary);
   // Formats first: a cell that once held the "Updated" time keeps a date format Sheets gave it,
   // which shows a count as a date (67 as 1900-03-08). Counts are whole numbers; the time is text.
-  sheet.getRange(1, 2, summary.length - 1, 1).setNumberFormat("0");
-  sheet.getRange(summary.length, 2).setNumberFormat("@");
+  sheet.getRange(1, 2, summary.length, 1).setNumberFormats(summary.map((_, i) => [i === summary.length - 1 ? "@" : "0"]));
   sheet.getRange(1, 1, summary.length, 2).setValues(summary);
 }
 
-/** Replace a list tab's header and rows. */
+/** Replace a list tab's header and rows, in one write: blanks clear whatever was below or beside them. */
 function writeList(name: string, headers: string[], rows: string[][]) {
   const sheet = tab(name);
+  const height = Math.max(rows.length + 1, sheet.getLastRow());
   const width = Math.max(headers.length, sheet.getLastColumn());
-  if (sheet.getLastRow() > 1) sheet.getRange(2, 1, sheet.getLastRow() - 1, width).clearContent();
-  if (sheet.getLastColumn() > headers.length) sheet.getRange(1, headers.length + 1, 1, sheet.getLastColumn() - headers.length).clearContent();
-  sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
-  if (rows.length) sheet.getRange(2, 1, rows.length, headers.length).setValues(rows);
+  const fit = (r: string[]) => (r.length < width ? [...r, ...new Array<string>(width - r.length).fill("")] : r);
+  const block = [fit(headers), ...rows.map(fit)];
+  while (block.length < height) block.push(new Array<string>(width).fill(""));
+  sheet.getRange(1, 1, height, width).setValues(block);
 }
 
 function tab(name: string): Sheet {

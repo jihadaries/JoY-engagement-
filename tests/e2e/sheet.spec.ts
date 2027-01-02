@@ -59,6 +59,29 @@ test("a reply from the page lands in the sheet's tabs", async ({ page, request }
   expect((tabs.Log as string[][]).at(-1)!.slice(1)).toEqual(["Alex", "Replied", "Attending, 2 people"]);
 });
 
+test("a slow save shows a turning ring, then asks the guest to keep the page open", async ({ page, request }) => {
+  await resetReply(request, "alex");
+  await openInvite(page, GUESTS.alex);
+  // Hold the reply for a while, as a busy Google Sheet can.
+  await page.route("**/*", async (route) => {
+    const body = route.request().postData() ?? "";
+    if (route.request().method() === "POST" && body.includes('"action":"rsvp"')) await new Promise((r) => setTimeout(r, 5500));
+    await route.continue();
+  });
+  await page.locator("#rsvp").scrollIntoViewIfNeeded();
+  await page.getByRole("radio", { name: "Joyfully attending" }).check();
+  await page.locator(".person").first().getByLabel("A word starting with J or Y").fill("Jasmine");
+  const button = page.locator("#submit");
+  await button.click();
+  await expect(button).toHaveAttribute("aria-busy", "true");
+  await expect(button).toBeDisabled();
+  await expect(page.locator("#submitHint")).toBeHidden();
+  await expect(page.locator("#submitLabel")).toHaveText("Almost there, saving your reply…", { timeout: 6000 });
+  await expect(page.locator("#submitHint")).toHaveText("Saving can take a few seconds. Please keep this page open.");
+  await expect(page.locator("#confirmation")).toBeVisible({ timeout: 10000 });
+  await expect(page.locator("#submitHint")).toBeHidden();
+});
+
 test("a guest includes a relative from their household with one tap, and the relative's own answer wins", async ({ page, request }) => {
   await resetReply(request, "sara");
   await resetReply(request, "omar");
