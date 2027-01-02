@@ -268,6 +268,10 @@ html[dir="rtl"] .self-switch input:checked::after { transform: translateX(-20px)
 .guest-count { font: 16px var(--ui); color: var(--muted); margin: 11px 0 23px; }
 .form-error { color: #8f3624; background: #f8ebe5; border: 1px solid #e4c4b8; border-radius: 3px; padding: 10px 14px; font: 17px/1.65 var(--ui); margin: 0 0 16px; }
 .submit { width: 100%; }
+/* While saving: a small turning ring before the label (still, for reduced motion). */
+.submit[aria-busy="true"]::before { content: ""; width: 16px; height: 16px; margin-inline-end: 10px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: submit-spin 0.8s linear infinite; }
+@keyframes submit-spin { to { transform: rotate(360deg); } }
+.submit-hint { margin: 10px 0 0; text-align: center; font-size: 15px; color: var(--muted, #5b6b5f); }
 .confirmation { outline: none; }
 .confirm-icon { font-size: 35px; background: #e1e9db; color: var(--emerald); width: 70px; height: 70px; margin: 0 auto 15px; border-radius: 50%; display: grid; place-items: center; }
 .confirmation h3 { font-size: 30px; color: var(--emerald); margin-bottom: 12px; }

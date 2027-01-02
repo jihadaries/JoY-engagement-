@@ -2,7 +2,7 @@
 // and never loses what the guest typed.
 import { checkWord, headcount, LIMITS, validateRsvp, type FieldError, type RsvpRecord } from "../shared/rsvp";
 import type { HouseholdMember, Lang } from "../shared/types";
-import { submitRsvp } from "./api";
+import { submitRsvp, warmUp } from "./api";
 import { digits, listNames, t, type CopyKey } from "./i18n";
 
 interface Person {
@@ -23,6 +23,8 @@ interface State {
   submitted: boolean;
   version: number;
   saving: boolean;
+  /** Saving has taken more than a few seconds: say so, so nobody gives up or taps again. */
+  slow: boolean;
   formError: CopyKey | null;
   fieldErrors: Record<string, FieldError>;
   requestId: string | null;
@@ -52,6 +54,7 @@ export function createRsvp(opts: {
     submitted: false,
     version: 0,
     saving: false,
+    slow: false,
     formError: null,
     fieldErrors: {},
     requestId: null,
@@ -92,6 +95,7 @@ export function createRsvp(opts: {
     radio.addEventListener("change", () => {
       state.attendance = radio.value as "yes" | "no";
       state.formError = null;
+      warmUp();
       touched();
       render();
     }),
@@ -349,7 +353,7 @@ export function createRsvp(opts: {
   /** "تأكيد الرد (٢)": the headcount on the button catches a forgotten person before sending. */
   function renderSubmitLabel(L = lang()) {
     const n = state.attendance === "yes" ? attendingCount() : 0;
-    $("#submitLabel").textContent = state.saving ? t(L, "submitting") : n > 0 ? `${t(L, "submit")} (${digits(L, n)})` : t(L, "submit");
+    $("#submitLabel").textContent = state.saving ? t(L, state.slow ? "submittingSlow" : "submitting") : n > 0 ? `${t(L, "submit")} (${digits(L, n)})` : t(L, "submit");
   }
 
   function render(newLang?: Lang) {
@@ -372,6 +376,9 @@ export function createRsvp(opts: {
     submitBtn.disabled = state.saving;
     submitBtn.setAttribute("aria-busy", String(state.saving));
     renderSubmitLabel(L);
+    const hint = $("#submitHint");
+    hint.hidden = !(state.saving && state.slow);
+    hint.textContent = t(L, "submitSlowHint");
 
     form.hidden = state.submitted;
     const confirmation = $("#confirmation");
@@ -405,6 +412,10 @@ export function createRsvp(opts: {
     state.saving = true;
     state.requestId ??= crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
     render();
+    const slowTimer = setTimeout(() => {
+      state.slow = true;
+      render();
+    }, 4000);
     const result = await submitRsvp({
       token: opts.token,
       requestId: state.requestId,
@@ -412,7 +423,9 @@ export function createRsvp(opts: {
       attendance: state.attendance,
       attendees: state.attendance === "yes" ? attendees : [],
     });
+    clearTimeout(slowTimer);
     state.saving = false;
+    state.slow = false;
 
     if (result.data?.household) state.household = result.data.household;
     if (result.ok) {

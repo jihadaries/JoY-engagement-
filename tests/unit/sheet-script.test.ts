@@ -358,6 +358,31 @@ describe("the Send page", () => {
     expect(gs.get({ send: fresh }).getContent()).toContain("Send invitations");
   });
 
+  it("a reply writes only what changed: never the other guests' rows or their WhatsApp formulas", () => {
+    gs.refreshLists();
+    const whatsapp = () => guestsTab().getRange(2, col("WhatsApp"), 5, 1).getFormulas();
+    const before = whatsapp();
+    const calls = fake.book.calls;
+    calls.reads = calls.writes = calls.cells = 0;
+    expect(gs.post(yes(tokenOf(3), [{ attending: true, word: "جزيرة" }])).ok).toBe(true);
+    // The reply, one range of Alex's automatic cells, the Attending and Words tabs, the Summary's formats and values, the Log.
+    expect(calls.writes).toBeLessThanOrEqual(7);
+    expect(whatsapp()).toEqual(before);
+    expect(cell(3, "Status")).toBe("Attending");
+    // A second refresh with nothing new writes no guest cell at all.
+    calls.writes = 0;
+    gs.refreshLists();
+    expect(calls.writes).toBe(4); // the two lists and the Summary only
+  });
+
+  it("puts back an automatic cell someone typed over", () => {
+    guestsTab().getRange(2, col("Status")).setValue("oops");
+    guestsTab().getRange(2, col("WhatsApp")).setValue("Send");
+    gs.refreshLists();
+    expect(cell(2, "Status")).toBe("Waiting");
+    expect(guestsTab().getRange(2, col("WhatsApp")).getFormulas()[0][0]).toMatch(/^=HYPERLINK\("https:\/\/wa\.me\//);
+  });
+
   it("has a Dashboard tab, with each guest's people coming and reply time", () => {
     expect(gs.post(yes(tokenOf(3), [{ attending: true, word: "جزيرة" }, { name: "Sam", word: "يمامة" }])).ok).toBe(true);
     const html = gs.get({ send: keyOf(sendUrl()) }).getContent() as string;

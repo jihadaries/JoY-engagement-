@@ -15,6 +15,7 @@ class Range {
     for (let r = 0; r < this.rows; r++) for (let c = 0; c < this.cols; c++) fn(this.row + r, this.col + c, r, c);
   }
   getValues() {
+    this.sheet.book.calls.reads++;
     const out = Array.from({ length: this.rows }, () => Array(this.cols).fill(""));
     this.#each((R, C, r, c) => (out[r][c] = this.sheet.cell(R, C).v));
     return out;
@@ -23,6 +24,7 @@ class Range {
     return this.getValues().map((row) => row.map((v) => String(v)));
   }
   getFormulas() {
+    this.sheet.book.calls.reads++;
     const out = Array.from({ length: this.rows }, () => Array(this.cols).fill(""));
     this.#each((R, C, r, c) => (out[r][c] = this.sheet.cell(R, C).f ?? ""));
     return out;
@@ -30,16 +32,23 @@ class Range {
   getValue() {
     return this.getValues()[0][0];
   }
+  #wrote() {
+    this.sheet.book.calls.writes++;
+    this.sheet.book.calls.cells += this.rows * this.cols;
+  }
   setValues(values) {
+    this.#wrote();
     if (values.length !== this.rows || values.some((r) => r.length !== this.cols)) throw new Error(`setValues: expected ${this.rows}x${this.cols}`);
     this.#each((R, C, r, c) => this.sheet.write(R, C, values[r][c]));
     return this;
   }
   setValue(value) {
+    this.#wrote();
     this.#each((R, C) => this.sheet.write(R, C, value));
     return this;
   }
   clearContent() {
+    this.#wrote();
     this.#each((R, C) => this.sheet.write(R, C, ""));
     return this;
   }
@@ -75,7 +84,13 @@ for (const m of ["setFontWeight", "setNote", "setBackground", "setDataValidation
 };
 // Number formats are kept, so tests can check how a cell will display.
 Range.prototype.setNumberFormat = function (format) {
+  this.sheet.book.calls.writes++;
   for (let r = 0; r < this.rows; r++) for (let c = 0; c < this.cols; c++) this.sheet.formats.set(`${this.row + r},${this.col + c}`, format);
+  return this;
+};
+Range.prototype.setNumberFormats = function (formats) {
+  this.sheet.book.calls.writes++;
+  for (let r = 0; r < this.rows; r++) for (let c = 0; c < this.cols; c++) this.sheet.formats.set(`${this.row + r},${this.col + c}`, formats[r][c]);
   return this;
 };
 Range.prototype.getNumberFormat = function () {
@@ -127,6 +142,7 @@ class Sheet {
     return new Range(this, row, col, rows, cols);
   }
   appendRow(values) {
+    this.book.calls.writes++;
     const row = this.getLastRow() + 1;
     values.forEach((v, i) => this.write(row, i + 1, v));
     return this;
@@ -185,6 +201,8 @@ export function createFakeAppsScript() {
     getActiveRangeList: () => ({ getRanges: () => selection }),
     getSpreadsheetTimeZone: () => "Africa/Cairo",
     toast: (msg) => alerts.push(msg),
+    /** Test helper: trips to the sheet, as the real Sheets would count them, and cells written. */
+    calls: { reads: 0, writes: 0, cells: 0 },
   };
   book.insertSheet("Sheet1"); // a new spreadsheet has one empty tab
 

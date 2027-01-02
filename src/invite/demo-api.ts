@@ -8,6 +8,9 @@ import type { ApiResult } from "./api";
 
 export type { ApiResult };
 
+/** The demo has no Sheet to wake. */
+export function warmUp(): void {}
+
 const GUESTS: Record<string, { displayName: string; language: Lang }> = {
   "demo-ar": { displayName: "نور", language: "ar" },
   "demo-en": { displayName: "Alex", language: "en" },

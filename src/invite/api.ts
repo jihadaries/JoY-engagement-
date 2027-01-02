@@ -11,7 +11,20 @@ export type ApiResult<T> =
 
 const TIMEOUT_MS = 30_000; // the script can take a few seconds to wake up
 
+let lastCall = 0;
+
+/**
+ * Wake the Sheet's script while the guest is still choosing, so "Confirm" doesn't also wait for
+ * Google to start it. A plain GET, answered without opening the sheet; at most every few minutes.
+ */
+export function warmUp(): void {
+  if (Date.now() - lastCall < 4 * 60_000) return;
+  lastCall = Date.now();
+  fetch(__SHEET_API__, { mode: "no-cors", credentials: "omit", cache: "no-store", referrerPolicy: "no-referrer" }).catch(() => undefined);
+}
+
 async function call<T>(body: Record<string, unknown>): Promise<ApiResult<T>> {
+  lastCall = Date.now();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   let res: Response;
