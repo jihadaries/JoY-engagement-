@@ -358,6 +358,17 @@ describe("the Send page", () => {
     expect(gs.get({ send: fresh }).getContent()).toContain("Send invitations");
   });
 
+  it("has a Dashboard tab, with each guest's people coming and reply time", () => {
+    expect(gs.post(yes(tokenOf(3), [{ attending: true, word: "جزيرة" }, { name: "Sam", word: "يمامة" }])).ok).toBe(true);
+    const html = gs.get({ send: keyOf(sendUrl()) }).getContent() as string;
+    expect(html).toContain('data-tab="dash"');
+    const rows = JSON.parse(html.match(/var ROWS = (\[.*\]);/)![1]) as { id: string; coming: number; repliedAt: string | null; status: string }[];
+    const replied = rows.find((r) => r.id === "G002")!;
+    expect(replied).toMatchObject({ status: "attending", coming: 2 });
+    expect(replied.repliedAt).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
+    expect(rows.find((r) => r.id === "G001")).toMatchObject({ coming: 0, repliedAt: null });
+  });
+
   it("counts a Sent cell the organizer filled in by hand", () => {
     guestsTab().getRange(2, col("Sent")).setValue(new Date());
     guestsTab().getRange(4, col("Sent")).setValue("yes");
