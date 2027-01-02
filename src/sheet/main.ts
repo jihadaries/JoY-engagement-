@@ -210,7 +210,7 @@ function sendPage(key: string) {
   const table = guestTable();
   const settings = readSettings();
   const included = new Set(inclusions(table.guests).keys());
-  const html = sendPageHtml(sendRows(table.guests, settings.address, included), key, table.columns.sent >= 0);
+  const html = sendPageHtml(sendRows(table.guests, settings.address, included, cairo), key, table.columns.sent >= 0);
   return HtmlService.createHtmlOutput(html).setTitle("Send invitations").addMetaTag("viewport", "width=device-width, initial-scale=1");
 }
 

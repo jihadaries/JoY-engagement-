@@ -47,6 +47,10 @@ one tap away.
   who hasn't answered, and **Replied** shows who has answered from their own link, attending or
   declined. Each button shows how many it holds. **Jihad / Yasser / Both** and the search box
   narrow the list.
+- **Dashboard** (the second tab at the top) shows the numbers at a glance: how many people are
+  coming, the guests split into attending, with a relative, declined and no reply yet, how many
+  invitations are sent, replies per day, and the latest replies. Tap a bar for its numbers, or
+  **Show as a table** under the chart.
 - Pull down to reload it and see the latest replies.
 - The first time, your iPhone may ask whether to open WhatsApp.
 
